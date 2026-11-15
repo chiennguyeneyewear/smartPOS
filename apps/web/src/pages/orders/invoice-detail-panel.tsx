@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Ban, FileDown, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, formatDateTime } from "@/lib/utils";
-import { GOODS_TYPE_START, type GoodsType, type TransferAccount } from "@smartpos/shared";
-import { useUpdateItemGoodsType } from "@/features/sales/hooks";
+import { type TransferAccount } from "@smartpos/shared";
 import type { InvoiceListItem } from "@/features/sales/api";
 import { paymentLabel } from "@/lib/payment";
 import { useAuthStore } from "@/stores/auth-store";
@@ -91,9 +90,6 @@ export function InvoiceDetailPanel({
   // Exporting and re-printing an invoice are admin-only.
   const isAdmin = useAuthStore((s) => s.user?.role === "admin");
   const [tab, setTab] = useState<Tab>("info");
-  const updateGoodsType = useUpdateItemGoodsType();
-  // Hóa đơn trước ngày bắt đầu ghi loại hàng (08/11/2026) không bị coi là "Chưa phân loại".
-  const beforeGoodsType = new Date(invoice.completedAt ?? invoice.createdAt).getTime() < new Date(GOODS_TYPE_START).getTime();
   const isCompleted = invoice.status === "COMPLETED";
   const customer = invoice.customer;
 
@@ -165,35 +161,6 @@ export function InvoiceDetailPanel({
                       <p>{item.product.name}</p>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                         {item.sellerName && <span>Bán: {item.sellerName}</span>}
-                        {item.sellerName && (isCompleted || item.goodsType) && <span>·</span>}
-                        {isCompleted ? (
-                          <>
-                            <span>Loại hàng:</span>
-                            <select
-                              value={item.goodsType ?? ""}
-                              disabled={updateGoodsType.isPending}
-                              onChange={(e) =>
-                                e.target.value &&
-                                updateGoodsType.mutate({
-                                  invoiceId: invoice.id,
-                                  itemId: item.id,
-                                  goodsType: e.target.value as GoodsType,
-                                })
-                              }
-                              className={cn(
-                                "h-6 rounded border bg-background px-1.5 text-xs font-medium text-foreground",
-                                item.goodsType || beforeGoodsType ? "border-input" : "border-amber-400",
-                              )}
-                              title="TN = tiểu ngạch, CN = chính ngạch"
-                            >
-                              {!item.goodsType && <option value="">{beforeGoodsType ? "—" : "Chưa phân loại"}</option>}
-                              <option value="TN">TN</option>
-                              <option value="CN">CN</option>
-                            </select>
-                          </>
-                        ) : (
-                          item.goodsType && <span>Loại: {item.goodsType}</span>
-                        )}
                       </div>
                     </td>
                     <td className="p-2.5 text-right tabular-nums">{fmt(item.quantity)}</td>

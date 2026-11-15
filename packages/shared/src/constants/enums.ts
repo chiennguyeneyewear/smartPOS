@@ -23,20 +23,6 @@ export const SALE_MODE = {
 } as const;
 export type SaleMode = (typeof SALE_MODE)[keyof typeof SALE_MODE];
 
-// Loại hàng của từng dòng hóa đơn: TN = tiểu ngạch, CN = chính ngạch. Chọn khi bán, ngay cạnh "Người bán".
-export const GOODS_TYPE = {
-  TN: "TN",
-  CN: "CN",
-} as const;
-export type GoodsType = (typeof GOODS_TYPE)[keyof typeof GOODS_TYPE];
-export const GOODS_TYPE_LABEL: Record<GoodsType, string> = {
-  TN: "Tiểu ngạch",
-  CN: "Chính ngạch",
-};
-// Loại hàng chỉ bắt đầu được ghi từ 0h ngày 08/11/2026 (giờ Việt Nam). Hóa đơn trước mốc này không có loại hàng
-// và KHÔNG bị coi là "Chưa phân loại": không hiện mục đó, không tính vào biểu đồ TN/CN.
-export const GOODS_TYPE_START = "2026-11-08T00:00:00+07:00";
-
 export const GENDER = {
   MALE: "MALE",
   FEMALE: "FEMALE",

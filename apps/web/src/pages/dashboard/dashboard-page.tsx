@@ -13,13 +13,10 @@ import { formatCurrency, formatRelativeTime } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import {
-  CN_COLOR,
   ChartTooltip,
   ColumnBars,
   MoneyValue,
-  QuantityBars,
   RankedBars,
-  TN_COLOR,
   formatCompact,
   formatFull,
 } from "./dashboard-widgets";
@@ -29,8 +26,6 @@ import {
   useBranchComparisonReport,
   useDashboardSummary,
   useProfitReport,
-  useQuantityByUserReport,
-  useQuantitySoldReport,
   useRevenueReport,
   useSellerPerformanceReport,
   useTopCustomersReport,
@@ -50,31 +45,6 @@ const CHART_TABS: { value: ChartMode; label: string }[] = [
   { value: "hour", label: "Theo giờ" },
   { value: "weekday", label: "Theo thứ" },
 ];
-
-type QuantityMode = "day" | "month" | "year";
-
-const QUANTITY_TABS: { value: QuantityMode; label: string; hint: string }[] = [
-  { value: "day", label: "Theo ngày", hint: "30 ngày gần nhất" },
-  { value: "month", label: "Theo tháng", hint: "12 tháng gần nhất" },
-  { value: "year", label: "Theo năm", hint: "5 năm gần nhất" },
-];
-
-// Cửa sổ thời gian cố định cho từng chế độ xem của biểu đồ số lượng (không phụ thuộc bộ chọn kỳ của trang).
-function quantityWindow(mode: QuantityMode): { from: string; to: string } {
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
-  const start = new Date(end);
-  start.setHours(0, 0, 0, 0);
-  if (mode === "day") start.setDate(start.getDate() - 29);
-  else if (mode === "month") {
-    start.setDate(1);
-    start.setMonth(start.getMonth() - 11);
-  } else {
-    start.setMonth(0, 1);
-    start.setFullYear(start.getFullYear() - 4);
-  }
-  return { from: start.toISOString(), to: end.toISOString() };
-}
 
 function toDateInputValue(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -236,43 +206,6 @@ export function DashboardPage() {
   const sellerPeriod = useCardPeriod(preset, customFrom, customTo);
   const productsPeriod = useCardPeriod(preset, customFrom, customTo);
   const [productMetric, setProductMetric] = useState<"revenue" | "quantity">("revenue");
-  const [productGoodsType, setProductGoodsType] = useState<"ALL" | "TN" | "CN">("ALL");
-  const [quantityMode, setQuantityMode] = useState<QuantityMode>("day");
-  const quantityRange = useMemo(() => quantityWindow(quantityMode), [quantityMode]);
-  const { data: quantitySold } = useQuantitySoldReport({
-    branchId: reportBranchId,
-    createdById,
-    groupBy: quantityMode,
-    from: quantityRange.from,
-    to: quantityRange.to,
-  });
-  // Bảng "Số lượng bán theo người dùng": so sánh TN/CN của từng tài khoản, mặc định 30 ngày qua.
-  const userQtyPeriod = useCardPeriod(preset, customFrom, customTo);
-  useEffect(() => {
-    userQtyPeriod.setPreset("last_30_days");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const { data: quantityByUser } = useQuantityByUserReport({
-    branchId: reportBranchId,
-    from: userQtyPeriod.fromIso,
-    to: userQtyPeriod.toIso,
-  });
-  const userQtyTotals = useMemo(
-    () =>
-      (quantityByUser ?? []).reduce(
-        (acc, r) => ({ tn: acc.tn + r.tn, cn: acc.cn + r.cn, other: acc.other + r.other, total: acc.total + r.total }),
-        { tn: 0, cn: 0, other: 0, total: 0 },
-      ),
-    [quantityByUser],
-  );
-  const quantityTotals = useMemo(
-    () =>
-      (quantitySold ?? []).reduce(
-        (acc, p) => ({ total: acc.total + p.total, tn: acc.tn + p.tn, cn: acc.cn + p.cn }),
-        { total: 0, tn: 0, cn: 0 },
-      ),
-    [quantitySold],
-  );
   const customersPeriod = useCardPeriod(preset, customFrom, customTo);
 
   const { data: topProducts } = useTopProductsReport({
@@ -282,7 +215,6 @@ export function DashboardPage() {
     to: productsPeriod.toIso,
     limit: 10,
     sortBy: productMetric,
-    goodsType: productGoodsType === "ALL" ? undefined : productGoodsType,
   });
   const { data: topCustomers } = useTopCustomersReport({
     branchId: reportBranchId,
@@ -510,97 +442,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-          <div>
-            <p className={LABEL_CLASS}>Số lượng hàng bán ra</p>
-            <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{formatFull(quantityTotals.total)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {QUANTITY_TABS.find((t) => t.value === quantityMode)?.hint} · TN {formatFull(quantityTotals.tn)} · CN{" "}
-              {formatFull(quantityTotals.cn)}
-            </p>
-          </div>
-          <Tabs value={quantityMode} onValueChange={(v) => setQuantityMode(v as QuantityMode)}>
-            <TabsList>
-              {QUANTITY_TABS.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value}>
-                  {tab.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </CardHeader>
-        <CardContent className="h-72">
-          <QuantityBars data={quantitySold ?? []} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0">
-          <div>
-            <CardTitle>Số lượng bán theo người dùng</CardTitle>
-            <p className="mt-1 text-xs text-muted-foreground">Mỗi người bán bao nhiêu TN (tiểu ngạch), bao nhiêu CN (chính ngạch)</p>
-          </div>
-          <PeriodSelect period={userQtyPeriod} />
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th className="py-2 pr-3">Người dùng</th>
-                  <th className="px-3 py-2 text-right">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2" style={{ backgroundColor: TN_COLOR }} /> TN
-                    </span>
-                  </th>
-                  <th className="px-3 py-2 text-right">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2" style={{ backgroundColor: CN_COLOR }} /> CN
-                    </span>
-                  </th>
-                  {userQtyTotals.other > 0 && <th className="px-3 py-2 text-right">Chưa phân loại</th>}
-                  <th className="px-3 py-2 text-right">Tổng</th>
-                  <th className="w-[28%] py-2 pl-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {(quantityByUser ?? []).map((row) => (
-                  <tr key={row.userId} className="border-b last:border-0">
-                    <td className="py-2.5 pr-3 font-medium">{row.username}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{formatFull(row.tn)}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{formatFull(row.cn)}</td>
-                    {userQtyTotals.other > 0 && (
-                      <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{formatFull(row.other)}</td>
-                    )}
-                    <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{formatFull(row.total)}</td>
-                    <td className="py-2.5 pl-3">
-                      <div className="flex h-2.5 w-full overflow-hidden rounded-sm bg-muted">
-                        <div style={{ width: `${row.total ? (row.tn / row.total) * 100 : 0}%`, backgroundColor: TN_COLOR }} />
-                        <div style={{ width: `${row.total ? (row.cn / row.total) * 100 : 0}%`, backgroundColor: CN_COLOR }} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {quantityByUser && quantityByUser.length > 0 && (
-                  <tr className="border-t-2 font-semibold">
-                    <td className="py-2.5 pr-3">Tổng cộng</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{formatFull(userQtyTotals.tn)}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{formatFull(userQtyTotals.cn)}</td>
-                    {userQtyTotals.other > 0 && (
-                      <td className="px-3 py-2.5 text-right tabular-nums">{formatFull(userQtyTotals.other)}</td>
-                    )}
-                    <td className="px-3 py-2.5 text-right tabular-nums">{formatFull(userQtyTotals.total)}</td>
-                    <td />
-                  </tr>
-                )}
-              </tbody>
-            </table>
-            {!quantityByUser?.length && <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>}
-          </div>
-        </CardContent>
-      </Card>
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {isAdmin && (
           <Card>
@@ -687,16 +528,6 @@ export function DashboardPage() {
                 <SelectContent>
                   <SelectItem value="revenue">Theo doanh thu thuần</SelectItem>
                   <SelectItem value="quantity">Theo số lượng</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={productGoodsType} onValueChange={(v) => setProductGoodsType(v as "ALL" | "TN" | "CN")}>
-                <SelectTrigger className="h-8 w-[110px] shrink-0 whitespace-nowrap text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Mọi loại hàng</SelectItem>
-                  <SelectItem value="TN">TN - Tiểu ngạch</SelectItem>
-                  <SelectItem value="CN">CN - Chính ngạch</SelectItem>
                 </SelectContent>
               </Select>
               <PeriodSelect period={productsPeriod} />

@@ -31,35 +31,8 @@ export async function fetchRevenue(params: ReportRange & { groupBy?: "day" | "we
   return data.data;
 }
 
-export interface QuantitySoldPoint {
-  period: string;
-  tn: number;
-  cn: number;
-  other: number;
-  total: number;
-}
-
-export async function fetchQuantitySold(params: ReportRange & { groupBy: "day" | "month" | "year" }) {
-  const { data } = await apiClient.get<{ data: QuantitySoldPoint[] }>("/reports/quantity-sold", { params });
-  return data.data;
-}
-
-export interface QuantityByUserRow {
-  userId: string;
-  username: string;
-  tn: number;
-  cn: number;
-  other: number;
-  total: number;
-}
-
-export async function fetchQuantityByUser(params: Omit<ReportRange, "createdById">) {
-  const { data } = await apiClient.get<{ data: QuantityByUserRow[] }>("/reports/quantity-by-user", { params });
-  return data.data;
-}
-
 export async function fetchTopProducts(
-  params: ReportRange & { limit?: number; sortBy?: "revenue" | "quantity"; goodsType?: "TN" | "CN" },
+  params: ReportRange & { limit?: number; sortBy?: "revenue" | "quantity" },
 ) {
   const { data } = await apiClient.get<{
     data: { productId: string; name: string; quantity: number; revenue: number }[];

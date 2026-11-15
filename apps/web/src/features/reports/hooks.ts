@@ -7,8 +7,6 @@ import {
   fetchEndOfDay,
   fetchProductAnalysis,
   fetchProfit,
-  fetchQuantityByUser,
-  fetchQuantitySold,
   fetchRevenue,
   fetchSellerPerformance,
   fetchStockValue,
@@ -33,24 +31,8 @@ export function useDashboardSummary(params: { branchId?: string; from: string; t
   });
 }
 
-export function useQuantityByUserReport(params: Omit<ReportRange, "createdById">) {
-  return useQuery({
-    queryKey: ["reports", "quantity-by-user", params],
-    queryFn: () => fetchQuantityByUser(params),
-    refetchInterval: 60_000,
-  });
-}
-
-export function useQuantitySoldReport(params: ReportRange & { groupBy: "day" | "month" | "year" }) {
-  return useQuery({
-    queryKey: ["reports", "quantity-sold", params],
-    queryFn: () => fetchQuantitySold(params),
-    refetchInterval: 60_000,
-  });
-}
-
 export function useTopProductsReport(
-  params: ReportRange & { limit?: number; sortBy?: "revenue" | "quantity"; goodsType?: "TN" | "CN" },
+  params: ReportRange & { limit?: number; sortBy?: "revenue" | "quantity" },
 ) {
   return useQuery({
     queryKey: ["reports", "top-products", params],

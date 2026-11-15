@@ -1,4 +1,3 @@
-import { GOODS_TYPE_START } from "@smartpos/shared";
 import { prisma } from "../../lib/prisma.js";
 
 interface DateRange {
@@ -108,10 +107,9 @@ export async function getTopProducts(
   range: DateRange,
   limit = 10,
   sortBy: "revenue" | "quantity" = "revenue",
-  goodsType?: "TN" | "CN",
 ) {
   const items = await prisma.invoiceItem.findMany({
-    where: { invoice: dateFilter(range), ...(goodsType ? { goodsType } : {}) },
+    where: { invoice: dateFilter(range) },
     include: { product: true },
   });
 
@@ -131,84 +129,6 @@ export async function getTopProducts(
   return Array.from(totals.values())
     .sort((a, b) => b[sortBy] - a[sortBy])
     .slice(0, limit);
-}
-
-// Số lượng hàng bán ra theo ngày / tháng / năm, tách theo loại hàng (TN = tiểu ngạch, CN = chính ngạch;
-// "other" = dòng chưa phân loại, ví dụ hóa đơn cũ). Mọi mốc trong khoảng đều có mặt (điền 0) để biểu đồ liền mạch.
-export async function getQuantitySold(range: DateRange, groupBy: "day" | "month" | "year") {
-  const items = await prisma.invoiceItem.findMany({
-    where: { invoice: dateFilter(range) },
-    select: { quantity: true, goodsType: true, invoice: { select: { completedAt: true } } },
-  });
-
-  const keyOf = (date: Date) => {
-    const p = toVnParts(date);
-    const day = `${p.year}-${String(p.month + 1).padStart(2, "0")}-${String(p.date).padStart(2, "0")}`;
-    return groupBy === "day" ? day : groupBy === "month" ? day.slice(0, 7) : day.slice(0, 4);
-  };
-
-  const buckets = new Map<string, { period: string; tn: number; cn: number; other: number; total: number }>();
-  const bucket = (period: string) => {
-    let b = buckets.get(period);
-    if (!b) {
-      b = { period, tn: 0, cn: 0, other: 0, total: 0 };
-      buckets.set(period, b);
-    }
-    return b;
-  };
-
-  if (range.from && range.to) {
-    const end = new Date(range.to).getTime();
-    for (let t = new Date(range.from).getTime(); t <= end; t += 24 * 60 * 60 * 1000) bucket(keyOf(new Date(t)));
-    bucket(keyOf(new Date(end)));
-  }
-
-  const goodsTypeStart = new Date(GOODS_TYPE_START).getTime();
-  for (const item of items) {
-    const at = item.invoice.completedAt;
-    if (!at) continue;
-    // Hóa đơn trước ngày bắt đầu ghi loại hàng (08/11/2026) không có TN/CN và không phải "chưa phân loại".
-    if (!item.goodsType && at.getTime() < goodsTypeStart) continue;
-    const qty = Number(item.quantity);
-    const b = bucket(keyOf(at));
-    if (item.goodsType === "TN") b.tn += qty;
-    else if (item.goodsType === "CN") b.cn += qty;
-    else b.other += qty;
-    b.total += qty;
-  }
-
-  return Array.from(buckets.values()).sort((a, b) => a.period.localeCompare(b.period));
-}
-
-// Số lượng bán ra của TỪNG người dùng, tách TN (tiểu ngạch) / CN (chính ngạch) — để so sánh CS1, CS2, CS3...
-// Mọi tài khoản đều có mặt (kể cả chưa bán gì). Dòng chưa có loại hàng trước 08/11/2026 không được tính.
-export async function getQuantityByUser(range: DateRange) {
-  const [items, users] = await Promise.all([
-    prisma.invoiceItem.findMany({
-      where: { invoice: dateFilter(range) },
-      select: { quantity: true, goodsType: true, invoice: { select: { createdById: true, completedAt: true } } },
-    }),
-    prisma.user.findMany({ select: { id: true, username: true } }),
-  ]);
-
-  const rows = new Map(
-    users.map((u) => [u.id, { userId: u.id, username: u.username, tn: 0, cn: 0, other: 0, total: 0 }]),
-  );
-  const goodsTypeStart = new Date(GOODS_TYPE_START).getTime();
-  for (const item of items) {
-    const at = item.invoice.completedAt;
-    if (!at) continue;
-    if (!item.goodsType && at.getTime() < goodsTypeStart) continue;
-    const row = rows.get(item.invoice.createdById);
-    if (!row) continue;
-    const qty = Number(item.quantity);
-    if (item.goodsType === "TN") row.tn += qty;
-    else if (item.goodsType === "CN") row.cn += qty;
-    else row.other += qty;
-    row.total += qty;
-  }
-
-  return Array.from(rows.values()).sort((a, b) => b.total - a.total || a.username.localeCompare(b.username));
 }
 
 export async function getTopCustomers(range: DateRange, limit = 10) {
