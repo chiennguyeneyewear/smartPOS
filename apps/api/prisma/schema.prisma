@@ -7,8 +7,9 @@ generator client {
 // deploy` — migrations take a Postgres advisory lock, which PgBouncer's
 // transaction-mode pooling doesn't support (session state doesn't survive
 // between statements), causing "Timed out trying to acquire a postgres
-// advisory lock" during deploy. Falls back to DATABASE_URL if DIRECT_URL
-// isn't set, so this is safe to deploy before the env var exists.
+// advisory lock" during deploy. Prisma itself errors (P1012) if DIRECT_URL is
+// missing, so the prisma:* npm scripts go through scripts/prisma.mjs, which
+// derives it from DATABASE_URL (dropping "-pooler") when it isn't set.
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")

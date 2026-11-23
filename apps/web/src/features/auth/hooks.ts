@@ -14,8 +14,18 @@ export function useLogin() {
       setAccessToken(data.accessToken, data.user);
       navigate("/pos", { replace: true });
     },
-    onError: () => {
-      toast({ title: "Đăng nhập thất bại", description: "Tên đăng nhập hoặc mật khẩu không đúng", variant: "destructive" });
+    onError: (error: unknown) => {
+      // Server-side failures (e.g. 503 database unavailable) aren't a wrong
+      // password, so show what the server said instead of blaming the credentials.
+      const response = (error as { response?: { status?: number; data?: { message?: string } } }).response;
+      const serverFault = response?.status !== undefined && response.status >= 500;
+      toast({
+        title: "Đăng nhập thất bại",
+        description: serverFault
+          ? (response.data?.message ?? "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.")
+          : "Tên đăng nhập hoặc mật khẩu không đúng",
+        variant: "destructive",
+      });
     },
   });
 }
