@@ -133,6 +133,10 @@ export async function fetchInvoices(params: {
   return data.data;
 }
 
+export async function restoreInvoices(ids: string[]): Promise<void> {
+  await apiClient.post("/sales/invoices/restore-bulk", { ids });
+}
+
 export async function voidInvoices(ids: string[]): Promise<void> {
   await apiClient.post("/sales/invoices/void-bulk", { ids });
 }

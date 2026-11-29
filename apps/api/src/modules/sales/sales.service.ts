@@ -633,6 +633,76 @@ export async function voidInvoice(id: string, _voidedById: string) {
   });
 }
 
+// Undoes voidInvoice: a CANCELLED invoice goes back to COMPLETED, taking its units out of stock again,
+// putting them back in the bestseller count and re-booking any debt. Stock is allowed to go negative (the
+// goods really were sold, same as checkout's upsert). A cancelled pre-order delivery is NOT re-linked —
+// voidInvoice already detached it and reopened the pre-order. Written to the payment log with the actor.
+export async function restoreInvoice(id: string, actor: Actor) {
+  return prisma.$transaction(async (tx) => {
+    const invoice = await tx.invoice.findUnique({
+      where: { id },
+      include: { items: true, payments: true },
+    });
+    if (!invoice) throw new SalesError("Không tìm thấy hóa đơn", 404);
+    if (invoice.status !== InvoiceStatus.CANCELLED) {
+      throw new SalesError("Chỉ có thể khôi phục hóa đơn đã hủy");
+    }
+
+    for (const item of invoice.items) {
+      await tx.stockItem.upsert({
+        where: { productId_branchId: { productId: item.productId, branchId: invoice.branchId } },
+        create: { productId: item.productId, branchId: invoice.branchId, quantity: -Number(item.quantity) },
+        update: { quantity: { decrement: item.quantity } },
+      });
+      await tx.product.update({
+        where: { id: item.productId },
+        data: { totalSold: { increment: Math.round(Number(item.quantity)) } },
+      });
+    }
+
+    const debtAmount = invoice.payments
+      .filter((p) => p.method === PaymentMethod.DEBT)
+      .reduce((sum, p) => sum + Number(p.amount), 0);
+    if (debtAmount > 0 && invoice.customerId) {
+      await tx.debtLedgerEntry.create({
+        data: {
+          customerId: invoice.customerId,
+          amount: debtAmount,
+          invoiceId: invoice.id,
+          note: `Khôi phục hóa đơn ${invoice.code}`,
+        },
+      });
+      await tx.customer.update({
+        where: { id: invoice.customerId },
+        data: { debtBalance: { increment: debtAmount } },
+      });
+    }
+
+    await tx.invoicePaymentLog.create({
+      data: {
+        invoiceId: id,
+        userId: actor.id,
+        username: actor.username,
+        action: "RESTORE",
+        before: { status: InvoiceStatus.CANCELLED },
+        after: { status: InvoiceStatus.COMPLETED },
+      },
+    });
+
+    return tx.invoice.update({ where: { id }, data: { status: InvoiceStatus.COMPLETED } });
+  });
+}
+
+export async function restoreInvoices(ids: string[], actor: Actor) {
+  for (const id of ids) {
+    try {
+      await restoreInvoice(id, actor);
+    } catch (err) {
+      if (!(err instanceof SalesError)) throw err;
+    }
+  }
+}
+
 // Bulk version of voidInvoice for the Orders page's multi-select "Hủy" action.
 // Each invoice gets its own transaction (reusing voidInvoice as-is) rather than
 // one big transaction, so a large selection can't blow past Neon's interactive
