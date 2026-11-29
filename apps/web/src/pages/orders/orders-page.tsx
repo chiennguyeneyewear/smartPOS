@@ -21,7 +21,7 @@ import { PERIOD_PRESET_OPTIONS, formatPeriodLabel, getPeriodRange, type PeriodPr
 import { useReportBranchId } from "@/hooks/use-report-branch-id";
 import { mergeSameProductItems, type ReceiptData } from "@/stores/print-receipt-store";
 import { usePrintSettingsStore } from "@/stores/print-settings-store";
-import { useInvoices, useRestoreInvoices, useVoidInvoices } from "@/features/sales/hooks";
+import { useInvoices, useVoidInvoices } from "@/features/sales/hooks";
 import type { InvoiceListItem } from "@/features/sales/api";
 import { useUsers } from "@/features/users/hooks";
 import { useAuthStore } from "@/stores/auth-store";
@@ -230,10 +230,6 @@ export function OrdersPage() {
   }
 
   const voidInvoices = useVoidInvoices();
-  const restoreInvoices = useRestoreInvoices();
-  const selectedCancelledIds = (invoices ?? [])
-    .filter((inv) => selectedIds.has(inv.id) && inv.status === "CANCELLED")
-    .map((inv) => inv.id);
   const userId = useAuthStore((s) => s.user?.id);
   const [confirmInvoice, setConfirmInvoice] = useState<InvoiceListItem | null>(null);
   const vnDay = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
@@ -525,18 +521,6 @@ export function OrdersPage() {
               ))}
             </span>
             <div className="flex items-center gap-3">
-              {isAdmin && selectedCancelledIds.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={restoreInvoices.isPending}
-                  onClick={() =>
-                    restoreInvoices.mutate(selectedCancelledIds, { onSuccess: () => setSelectedIds(new Set()) })
-                  }
-                >
-                  Khôi phục ({selectedCancelledIds.length})
-                </Button>
-              )}
               {isAdmin && selectedIds.size > 0 && (
                 <Button variant="destructive" size="sm" onClick={() => setConfirmingVoid(true)}>
                   <Ban className="mr-1.5 h-4 w-4" />

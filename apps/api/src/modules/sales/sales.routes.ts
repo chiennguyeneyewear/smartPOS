@@ -124,19 +124,6 @@ export function registerSalesRoutes(app: FastifyInstance) {
   );
 
   app.post(
-    "/sales/invoices/restore-bulk",
-    { preHandler: [authenticate, requireAdmin] },
-    async (request, reply) => {
-      const { ids } = request.body as { ids: string[] };
-      if (!Array.isArray(ids) || ids.length === 0) {
-        return reply.code(400).send({ message: "Danh sách hóa đơn cần khôi phục không hợp lệ" });
-      }
-      await salesService.restoreInvoices(ids, request.authUser!);
-      return reply.code(204).send();
-    },
-  );
-
-  app.post(
     "/sales/invoices/void-bulk",
     { preHandler: [authenticate, requireAdmin] },
     async (request, reply) => {

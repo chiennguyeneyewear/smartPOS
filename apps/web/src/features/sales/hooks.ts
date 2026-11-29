@@ -13,7 +13,6 @@ import {
   updateDraftInvoice,
   voidInvoice,
   voidInvoices,
-  restoreInvoices,
 } from "./api";
 
 export function useInvoices(params: {
@@ -111,20 +110,6 @@ export function useVoidInvoice() {
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
       toast({ title: "Đã hủy hóa đơn", variant: "success" });
     },
-  });
-}
-
-export function useRestoreInvoices() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: restoreInvoices,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["customers"] });
-      toast({ title: "Đã khôi phục hóa đơn", variant: "success" });
-    },
-    onError: () => toast({ title: "Khôi phục hóa đơn thất bại", variant: "destructive" }),
   });
 }
 
