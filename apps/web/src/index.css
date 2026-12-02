@@ -89,6 +89,34 @@
   }
 }
 
+/* Tuyết rơi dịp Giáng sinh (components/shared/christmas-snow.tsx) */
+.christmas-flake {
+  position: absolute;
+  top: -24px;
+  color: hsl(200 85% 68%);
+  opacity: 0.75;
+  line-height: 1;
+  will-change: transform;
+  animation-name: christmas-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes christmas-fall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow {
+    display: none;
+  }
+}
+
 @media print {
   body * {
     visibility: hidden;

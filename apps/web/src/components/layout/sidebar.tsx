@@ -14,6 +14,7 @@ import {
 import { MENU_ITEMS } from "@smartpos/shared";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
+import { useChristmasOn } from "@/lib/christmas";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Tổng quan", icon: LayoutDashboard, menuKey: MENU_ITEMS.DASHBOARD },
@@ -38,6 +39,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Sidebar() {
   const menuAccess = useAuthStore((s) => s.user?.menuAccess) ?? [];
+  const christmas = useChristmasOn();
   const items = NAV_ITEMS.filter((item) => menuAccess.includes(item.menuKey));
 
   return (
@@ -46,7 +48,7 @@ export function Sidebar() {
         <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
           S
         </div>
-        <span className="text-sm font-semibold">SmartPOS</span>
+        <span className="text-sm font-semibold">SmartPOS{christmas ? " 🎅" : ""}</span>
       </div>
       <nav className="flex-1 space-y-1 p-2">
         {items.map((item) => {
