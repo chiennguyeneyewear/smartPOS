@@ -157,6 +157,20 @@ export function registerSalesRoutes(app: FastifyInstance) {
     return { data };
   });
 
+  // True totals for the Đơn hàng page. The list above only carries the newest 200 invoices, so a busy
+  // branch's totals cannot be added up from it. Same access rule as the list: non-admins only ever count
+  // the invoices they created themselves.
+  app.get("/sales/invoices/summary", { preHandler: [authenticate] }, async (request) => {
+    const query = request.query as { branchId?: string; createdById?: string; from?: string; to?: string };
+    const isAdmin = request.authUser!.role === ROLES.ADMIN;
+    const data = await salesService.summarizeCompletedInvoices(
+      isAdmin
+        ? { branchId: query.branchId, createdById: query.createdById, from: query.from, to: query.to }
+        : { from: query.from, to: query.to, createdById: request.authUser!.id },
+    );
+    return { data, listLimit: salesService.INVOICE_LIST_LIMIT };
+  });
+
   // "Người bán hàng" / "Người đo mắt" on each invoice — a plain name list every signed-in account can read
   // (needed to pick from it while selling), but only the admin may add or remove a name from it.
   app.get("/sales-staff", { preHandler: authenticate }, async () => {

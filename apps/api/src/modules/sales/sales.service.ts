@@ -648,7 +648,7 @@ export async function voidInvoices(ids: string[], voidedById: string) {
   }
 }
 
-export async function listInvoices(filters: {
+export interface InvoiceListFilters {
   branchId?: string;
   status?: string;
   customerId?: string;
@@ -656,23 +656,64 @@ export async function listInvoices(filters: {
   paymentStatus?: string;
   from?: string;
   to?: string;
-}) {
+}
+
+function invoiceListWhere(filters: InvoiceListFilters) {
+  return {
+    ...(filters.paymentStatus ? { paymentStatus: filters.paymentStatus as PaymentStatus } : {}),
+    ...(filters.branchId ? { branchId: filters.branchId } : {}),
+    ...(filters.status ? { status: filters.status as InvoiceStatus } : {}),
+    ...(filters.customerId ? { customerId: filters.customerId } : {}),
+    ...(filters.createdById ? { createdById: filters.createdById } : {}),
+    ...(filters.from || filters.to
+      ? {
+          createdAt: {
+            ...(filters.from ? { gte: new Date(filters.from) } : {}),
+            ...(filters.to ? { lte: new Date(filters.to) } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+// Same number as the list's `take` below: the list only carries the newest invoices, so totals must not be
+// added up from it (see summarizeCompletedInvoices).
+export const INVOICE_LIST_LIMIT = 200;
+
+// Count, total and money-by-method of ALL completed invoices matching the filters — not just the newest
+// INVOICE_LIST_LIMIT the list returns — so the Đơn hàng page can show true totals. Same filters and same
+// arithmetic as the page used to do on its own list (PENDING = still to be confirmed, PARTIAL = still owed).
+export async function summarizeCompletedInvoices(filters: InvoiceListFilters) {
   const invoices = await prisma.invoice.findMany({
-    where: {
-      ...(filters.paymentStatus ? { paymentStatus: filters.paymentStatus as PaymentStatus } : {}),
-      ...(filters.branchId ? { branchId: filters.branchId } : {}),
-      ...(filters.status ? { status: filters.status as InvoiceStatus } : {}),
-      ...(filters.customerId ? { customerId: filters.customerId } : {}),
-      ...(filters.createdById ? { createdById: filters.createdById } : {}),
-      ...(filters.from || filters.to
-        ? {
-            createdAt: {
-              ...(filters.from ? { gte: new Date(filters.from) } : {}),
-              ...(filters.to ? { lte: new Date(filters.to) } : {}),
-            },
-          }
-        : {}),
+    where: { ...invoiceListWhere(filters), status: InvoiceStatus.COMPLETED },
+    select: {
+      totalAmount: true,
+      depositAmount: true,
+      paymentStatus: true,
+      payments: { select: { method: true, amount: true } },
     },
+  });
+
+  const byMethod: Record<string, number> = {};
+  const add = (key: string, amount: number) => {
+    byMethod[key] = (byMethod[key] ?? 0) + amount;
+  };
+  let total = 0;
+  for (const inv of invoices) {
+    const totalAmount = Number(inv.totalAmount);
+    const deposit = Number(inv.depositAmount);
+    const paid = inv.payments.reduce((sum, p) => sum + Number(p.amount), 0);
+    total += totalAmount;
+    for (const p of inv.payments) add(p.method, Number(p.amount));
+    if (inv.paymentStatus === PaymentStatus.PENDING) add("PENDING", totalAmount - deposit);
+    if (inv.paymentStatus === PaymentStatus.PARTIAL) add("PARTIAL", Math.max(0, totalAmount - deposit - paid));
+  }
+  return { count: invoices.length, total, byMethod };
+}
+
+export async function listInvoices(filters: InvoiceListFilters) {
+  const invoices = await prisma.invoice.findMany({
+    where: invoiceListWhere(filters),
     include: {
       items: { include: { product: true, seller: true } },
       payments: true,
@@ -682,7 +723,7 @@ export async function listInvoices(filters: {
       fitter: true,
     },
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: INVOICE_LIST_LIMIT,
   });
 
   const userIds = [...new Set(invoices.map((inv) => inv.createdById))];

@@ -21,7 +21,7 @@ import { PERIOD_PRESET_OPTIONS, formatPeriodLabel, getPeriodRange, type PeriodPr
 import { useReportBranchId } from "@/hooks/use-report-branch-id";
 import { mergeSameProductItems, type ReceiptData } from "@/stores/print-receipt-store";
 import { usePrintSettingsStore } from "@/stores/print-settings-store";
-import { useInvoices, useVoidInvoices } from "@/features/sales/hooks";
+import { useInvoices, useInvoicesSummary, useVoidInvoices } from "@/features/sales/hooks";
 import type { InvoiceListItem } from "@/features/sales/api";
 import { useUsers } from "@/features/users/hooks";
 import { useAuthStore } from "@/stores/auth-store";
@@ -89,12 +89,15 @@ export function OrdersPage() {
   // Only the admin can look at other people's invoices; everyone else is limited to their own by the API.
   const { data: sellers } = useUsers({ enabled: isAdmin });
   const { data: branches } = useBranches();
-  const { data: invoices, isLoading } = useInvoices({
+  const listFilters = {
     branchId: reportBranchId,
     createdById: isAdmin && sellerId !== "all" ? sellerId : undefined,
     from: range.from.toISOString(),
     to: range.to.toISOString(),
-  });
+  };
+  const { data: invoices, isLoading } = useInvoices(listFilters);
+  // The list only holds the newest 200 invoices, so the totals come from the server, which adds up all of them.
+  const { data: summary } = useInvoicesSummary(listFilters);
 
   const filteredInvoices = useMemo(() => {
     const codeQ = appliedQuery.code.trim().toLowerCase();
@@ -139,21 +142,34 @@ export function OrdersPage() {
     });
   }, [invoices, showCompleted, showCancelled, appliedQuery, payMethods, missingNoteOnly]);
 
+  // Anything narrowing the list on this page (search, payment-method ticks, "thiếu ghi chú", hiding completed)
+  // makes the server's totals not apply; then the totals are added up from the loaded list, as before.
+  const narrowed =
+    !showCompleted ||
+    missingNoteOnly ||
+    payMethods.size < PAY_METHODS.length ||
+    !!(appliedQuery.code.trim() || appliedQuery.product.trim() || appliedQuery.customer.trim());
+  const listIsCut = (invoices?.length ?? 0) >= (summary?.listLimit ?? 200);
+
   // How much of the listed (completed) invoices was paid by each method.
   const byMethod = useMemo(() => {
     const sums = new Map<PayMethod, number>();
-    for (const inv of filteredInvoices) {
-      if (inv.status !== "COMPLETED") continue;
-      for (const p of inv.payments) sums.set(p.method, (sums.get(p.method) ?? 0) + p.amount);
-      if (inv.paymentStatus === "PENDING") {
-        sums.set("PENDING", (sums.get("PENDING") ?? 0) + inv.totalAmount - inv.depositAmount);
-      }
-      if (inv.paymentStatus === "PARTIAL") {
-        sums.set("PARTIAL", (sums.get("PARTIAL") ?? 0) + amountStillOwed(inv));
+    if (!narrowed && summary) {
+      for (const [method, amount] of Object.entries(summary.byMethod)) sums.set(method as PayMethod, amount);
+    } else {
+      for (const inv of filteredInvoices) {
+        if (inv.status !== "COMPLETED") continue;
+        for (const p of inv.payments) sums.set(p.method, (sums.get(p.method) ?? 0) + p.amount);
+        if (inv.paymentStatus === "PENDING") {
+          sums.set("PENDING", (sums.get("PENDING") ?? 0) + inv.totalAmount - inv.depositAmount);
+        }
+        if (inv.paymentStatus === "PARTIAL") {
+          sums.set("PARTIAL", (sums.get("PARTIAL") ?? 0) + amountStillOwed(inv));
+        }
       }
     }
     return PAY_METHODS.filter((m) => sums.has(m.value)).map((m) => ({ ...m, amount: sums.get(m.value) ?? 0 }));
-  }, [filteredInvoices]);
+  }, [filteredInvoices, narrowed, summary]);
 
   function togglePayMethod(method: PayMethod) {
     setPayMethods((prev) => {
@@ -176,10 +192,9 @@ export function OrdersPage() {
     () => filteredInvoices.filter((inv) => inv.status === "COMPLETED"),
     [filteredInvoices],
   );
-  const total = useMemo(
-    () => completedInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0),
-    [completedInvoices],
-  );
+  const total =
+    !narrowed && summary ? summary.total : completedInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
+  const invoiceCount = !narrowed && summary ? summary.count : completedInvoices.length;
 
   const allSelected = filteredInvoices.length > 0 && filteredInvoices.every((inv) => selectedIds.has(inv.id));
 
@@ -528,11 +543,18 @@ export function OrdersPage() {
                 </Button>
               )}
               <span>
-                {completedInvoices.length} hóa đơn · Tổng{" "}
+                {invoiceCount} hóa đơn · Tổng{" "}
                 <span className="font-semibold text-foreground">{formatCurrency(total)}</span>
               </span>
             </div>
           </div>
+          {listIsCut && (
+            <p className="text-xs text-muted-foreground">
+              {narrowed
+                ? "Đang lọc/tìm kiếm nên chỉ tính trong 200 hóa đơn mới nhất của khoảng ngày này. Chọn khoảng ngày ngắn hơn để xem đủ."
+                : "Bảng bên dưới chỉ hiện 200 hóa đơn mới nhất. Số hóa đơn và các tổng ở trên đã tính đủ tất cả. Chọn khoảng ngày ngắn hơn để xem hết từng hóa đơn."}
+            </p>
+          )}
           <DataTable
             columns={isAdmin ? columns : columns.filter((c) => c.id !== "select")}
             compact

@@ -133,6 +133,27 @@ export async function fetchInvoices(params: {
   return data.data;
 }
 
+// True totals of every completed invoice in the filter (the list above only holds the newest `listLimit`).
+export interface InvoicesSummary {
+  count: number;
+  total: number;
+  byMethod: Record<string, number>;
+  listLimit: number;
+}
+
+export async function fetchInvoicesSummary(params: {
+  branchId?: string;
+  createdById?: string;
+  from?: string;
+  to?: string;
+}): Promise<InvoicesSummary> {
+  const { data } = await apiClient.get<{ data: Omit<InvoicesSummary, "listLimit">; listLimit: number }>(
+    "/sales/invoices/summary",
+    { params },
+  );
+  return { ...data.data, listLimit: data.listLimit };
+}
+
 export async function voidInvoices(ids: string[]): Promise<void> {
   await apiClient.post("/sales/invoices/void-bulk", { ids });
 }

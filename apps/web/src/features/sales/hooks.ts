@@ -10,6 +10,7 @@ import {
   fetchOpenBalances,
   fetchPaymentsOnDay,
   fetchInvoices,
+  fetchInvoicesSummary,
   updateDraftInvoice,
   voidInvoice,
   voidInvoices,
@@ -25,6 +26,10 @@ export function useInvoices(params: {
   to?: string;
 }, options: { enabled?: boolean } = {}) {
   return useQuery({ enabled: options.enabled ?? true, queryKey: ["invoices", params], queryFn: () => fetchInvoices(params) });
+}
+
+export function useInvoicesSummary(params: { branchId?: string; createdById?: string; from?: string; to?: string }) {
+  return useQuery({ queryKey: ["invoices", "summary", params], queryFn: () => fetchInvoicesSummary(params) });
 }
 
 export function useCreateDraftInvoice() {
