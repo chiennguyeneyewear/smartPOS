@@ -1,7 +1,9 @@
 // Trang Tổng quan. Bản trước đó vẫn mở được ở /dashboard-cu.
-import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, ReceiptText } from "lucide-react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowRight, ReceiptText } from "lucide-react";
 import { Link } from "react-router-dom";
+import { TOPBAR_SLOT_ID } from "@/components/layout/topbar";
 import { DatePicker } from "@/components/shared/date-picker";
 import { Card } from "@/components/ui/card";
 import { useAuthStore } from "@/stores/auth-store";
@@ -26,11 +28,13 @@ import type { TrendPoint } from "@/features/reports/api";
 
 const PERIODS: { value: DemoPreset; label: string }[] = [
   { value: "today", label: "Hôm nay" },
-  { value: "yesterday", label: "Hôm qua" },
   { value: "last_7_days", label: "7 ngày" },
   { value: "this_month", label: "Tháng này" },
   { value: "last_month", label: "Tháng trước" },
   { value: "this_year", label: "Năm này" },
+];
+const MORE_PERIODS: { value: DemoPreset; label: string }[] = [
+  { value: "yesterday", label: "Hôm qua" },
   { value: "custom", label: "Tùy chỉnh" },
   { value: "compare", label: "So sánh tháng" },
 ];
@@ -38,6 +42,8 @@ const PERIODS: { value: DemoPreset; label: string }[] = [
 const SELLER_SINCE_ISO = new Date("2026-10-01T00:00:00+07:00").toISOString();
 const DAY_MS = 86_400_000;
 const CARD = "rounded-xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]";
+const CHIP =
+  "h-8 rounded-lg border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 // Mỗi cơ sở giữ một màu cố định để nhận ra ngay ở bất cứ đâu trên trang.
 const BRANCH_COLORS = ["hsl(var(--primary))", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7", "#e87ba4"];
 type Metric = "revenue" | "profit" | "orders" | "average";
@@ -87,14 +93,26 @@ function pick(metric: Metric, b: { revenue: number; orders: number; cost: number
   return b.orders ? b.revenue / b.orders : null;
 }
 
-// Một chỉ số: bấm vào để xem diễn biến của nó ở biểu đồ bên dưới.
+// Đặt được nút lọc lên thanh trên khi màn hình đủ rộng.
+function useTopbarSlot() {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const update = () => setSlot(wide.matches ? document.getElementById(TOPBAR_SLOT_ID) : null);
+    update();
+    wide.addEventListener("change", update);
+    return () => wide.removeEventListener("change", update);
+  }, []);
+  return slot;
+}
+
+// Một chỉ số trong dải trên cùng; bấm vào để biểu đồ vẽ theo nó.
 function Kpi({
   label,
   value,
   current,
   previous,
   previousName,
-  format,
   active,
   onSelect,
 }: {
@@ -103,7 +121,6 @@ function Kpi({
   current: number | undefined;
   previous: number | undefined;
   previousName: string;
-  format: (n: number) => string;
   active: boolean;
   onSelect: () => void;
 }) {
@@ -116,37 +133,30 @@ function Kpi({
     // Tăng quá lớn thì "gấp 7,9 lần" dễ hiểu hơn "+689,7%".
     change = { up, text: ratio >= 3 ? `gấp ${ratio.toFixed(1).replace(".", ",")} lần` : `${up ? "+" : "−"}${percent}%` };
   }
-  const Arrow = change?.up ? ArrowUpRight : ArrowDownRight;
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onSelect}
-      className={cn(
-        "relative min-w-0 p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:p-5",
-        "bg-card",
-        !active && "hover:bg-muted",
-      )}
+      className="relative flex min-w-0 flex-col items-start bg-card px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:px-5"
     >
-      {active && <span className="absolute inset-x-0 top-0 h-0.5 bg-primary" />}
-      <span className={cn("block", MUTED, active && "font-medium text-foreground")}>{label}</span>
-      <span className="mt-2 block text-lg font-medium leading-9 tabular-nums tracking-tight sm:text-2xl lg:text-xl xl:text-[28px]">
-        {value}
-      </span>
-      <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs leading-5 text-muted-foreground">
-        {change && (
-          <span
-            className={cn(
-              "inline-flex items-center gap-0.5 font-medium tabular-nums",
-              change.up ? "text-success" : "text-destructive",
-            )}
-          >
-            <Arrow className="h-3.5 w-3.5" />
-            {change.text}
-          </span>
+      <span className="block text-xs leading-4 text-muted-foreground">{label}</span>
+      <span className="mt-1 block h-7 text-lg font-semibold leading-7 tabular-nums tracking-tight sm:text-2xl">{value}</span>
+      <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-muted-foreground">
+        {!ready ? (
+          "…"
+        ) : change ? (
+          <>
+            <span className={cn("font-medium tabular-nums", change.up ? "text-success" : "text-destructive")}>
+              {change.text}
+            </span>
+            so với {previousName.toLowerCase()}
+          </>
+        ) : (
+          `${previousName} chưa có số`
         )}
-        <span>{!ready ? "…" : `${previousName}: ${previous === 0 ? "chưa có" : format(previous)}`}</span>
       </span>
+      {active && <span className="absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-primary xl:inset-x-5" />}
     </button>
   );
 }
@@ -160,44 +170,33 @@ function CardHead({ title, meta }: { title: string; meta?: string }) {
   );
 }
 
-function Todo({
-  to,
-  label,
-  detail,
-  value,
-  urgent,
-}: {
-  to: string;
-  label: string;
-  detail: string;
-  value: string;
-  urgent?: boolean;
-}) {
+function StatusTile({ to, label, value, dot }: { to: string; label: string; value: string; dot: string }) {
   return (
-    <li>
-      <Link
-        to={to}
-        className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className={cn("h-2 w-2 shrink-0 rounded-full", urgent ? "bg-destructive" : "bg-muted-foreground/30")} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm leading-5">{label}</span>
-          <span className={cn("block text-xs leading-4", urgent ? "text-destructive" : "text-muted-foreground")}>
-            {detail}
-          </span>
-        </span>
-        <span className="shrink-0 text-sm font-medium tabular-nums">{value}</span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-      </Link>
-    </li>
+    <Link
+      to={to}
+      className="rounded-lg border px-3 py-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="flex items-center gap-2 text-xs leading-4 text-muted-foreground">
+        <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dot)} />
+        {label}
+      </span>
+      <span className="block text-lg font-semibold leading-6 tabular-nums">{value}</span>
+    </Link>
   );
 }
 
 export function OverviewPage() {
-  const branchId = useReportBranchId();
+  const ownBranchId = useReportBranchId();
+  // Admin lọc được theo từng cơ sở; "all" là gộp cả ba.
+  const [pickedBranch, setPickedBranch] = useState("all");
+  const [mode, setMode] = useState<"line" | "bar">("line");
+  const [showPrevious, setShowPrevious] = useState(true);
+  const [showOrders, setShowOrders] = useState(true);
+  const slot = useTopbarSlot();
   // So sánh các cơ sở và việc cần xử lý chỉ dành cho admin, giống trang trước.
   const isAdmin = useAuthStore((s) => s.user?.role === "admin");
   const firstBranchId = useAuthStore((s) => s.user?.branches[0]?.id ?? "");
+  const branchId = isAdmin ? (pickedBranch === "all" ? undefined : pickedBranch) : ownBranchId;
   const [preset, setPreset] = useState<DemoPreset>("this_month");
   // Mặc định so hai tháng đã trọn gần nhất.
   const [months, setMonths] = useState(() => {
@@ -257,14 +256,29 @@ export function OverviewPage() {
   const average = count ? revenue / count : 0;
   const previousAverage = previous ? (previous.invoiceCount ? previous.revenue / previous.invoiceCount : 0) : undefined;
 
-  const owed = (partial ?? []).map((inv) => ({
-    amount: inv.totalAmount - inv.depositAmount - inv.payments.reduce((s, p) => s + p.amount, 0),
-    days: Math.floor((Date.now() - new Date(inv.completedAt ?? inv.createdAt).getTime()) / DAY_MS),
-  }));
-  const owedTotal = owed.reduce((s, x) => s + x.amount, 0);
-  const owedOld = owed.filter((x) => x.days >= 14).length;
-  const pendingTotal = (pending ?? []).reduce((s, inv) => s + inv.totalAmount - inv.depositAmount, 0);
-  const preorderRest = (preorders ?? []).reduce((s, p) => s + p.subTotal - p.depositAmount, 0);
+  const inBranch = (x: { branchId: string }) => !branchId || x.branchId === branchId;
+  const balance = (inv: NonNullable<typeof partial>[number]) =>
+    inv.totalAmount - inv.depositAmount - inv.payments.reduce((s, p) => s + p.amount, 0);
+  const ageInDays = (inv: NonNullable<typeof partial>[number]) =>
+    Math.floor((Date.now() - new Date(inv.completedAt ?? inv.createdAt).getTime()) / DAY_MS);
+  const owing = (partial ?? []).filter(inBranch);
+  const waiting = (pending ?? []).filter(inBranch);
+  const owedTotal = owing.reduce((s, inv) => s + balance(inv), 0);
+  const notDelivered = (preorders ?? []).filter(inBranch);
+  // Trong số đơn của kỳ đang xem, bao nhiêu đơn đã thu đủ tiền.
+  const unpaidInPeriod = [...owing, ...waiting].filter((inv) => {
+    const at = inv.completedAt ?? inv.createdAt;
+    return at >= from && at <= to;
+  }).length;
+  const paidShare = count > 0 && partial && pending ? Math.max(0, ((count - unpaidInPeriod) / count) * 100) : null;
+  // Việc làm được ngay: xác nhận thanh toán trước, rồi đến nợ lâu nhất.
+  const urgent = [
+    ...waiting.map((inv) => ({ inv, amount: inv.totalAmount - inv.depositAmount, note: "chờ xác nhận" })),
+    ...owing
+      .filter((inv) => ageInDays(inv) >= 14)
+      .sort((a, b) => ageInDays(b) - ageInDays(a))
+      .map((inv) => ({ inv, amount: balance(inv), note: `nợ ${ageInDays(inv)} ngày` })),
+  ];
   const watched = (stock ?? []).filter((s) => s.product.reorderThreshold != null);
   const low = watched.filter((s) => s.quantity < (s.product.reorderThreshold ?? 0));
 
@@ -281,6 +295,7 @@ export function OverviewPage() {
       current: point ? pick(metric, point) : null,
       previousLabel: old ? (groupBy === "hour" ? `${old.label} ${previousName.toLowerCase()}` : old.label) : "",
       previous: old ? pick(metric, old) : null,
+      orders: point ? point.orders : null,
     };
   });
   const metricName = { revenue: "Doanh thu", profit: "Lợi nhuận", orders: "Số đơn", average: "Trung bình mỗi đơn" }[metric];
@@ -290,38 +305,92 @@ export function OverviewPage() {
   const soldBy = (sellers?.data ?? []).filter((s) => s.revenue > 0);
   const topSeller = soldBy[0]?.revenue ?? 0;
   const topProduct = products?.[0]?.quantity ?? 0;
+  const branchName = branchRows.find((b) => b.branchId === branchId)?.branchName;
+  const scopeName = isAdmin ? (branchName ?? "Tất cả cơ sở") : "Cơ sở của bạn";
+  const periodText =
+    preset === "compare"
+      ? `${name} so với ${previousName.toLowerCase()}${upToDay ? `, tính đến ngày ${upToDay}` : ""}`
+      : `${name}, ${formatRange(range.from, range.to)}`;
+  const metricTotal = {
+    revenue: summary ? <MoneyValue value={revenue} /> : "…",
+    profit: loaded ? <MoneyValue value={left} /> : "…",
+    orders: show(summary, formatFull(count)),
+    average: summary ? <MoneyValue value={average} /> : "…",
+  }[metric];
+  // Cột số đơn chỉ có nghĩa khi biểu đồ đang vẽ tiền.
+  const ordersToggle = mode === "line" && (metric === "revenue" || metric === "profit");
+
+  const filters = (
+    <>
+      {isAdmin && (
+        <Select value={pickedBranch} onValueChange={setPickedBranch}>
+          <SelectTrigger aria-label="Cơ sở" className="h-8 w-auto min-w-[148px] gap-2 rounded-lg text-[13px] shadow-none">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tất cả cơ sở</SelectItem>
+            {branchRows.map((b) => (
+              <SelectItem key={b.branchId} value={b.branchId}>
+                {b.branchName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
+        {PERIODS.map((p) => (
+          <button
+            key={p.value}
+            type="button"
+            aria-pressed={preset === p.value}
+            onClick={() => setPreset(p.value)}
+            className={cn(
+              "h-7 whitespace-nowrap rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              preset === p.value && "bg-background text-foreground shadow-sm",
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
+        <Select value={MORE_PERIODS.some((p) => p.value === preset) ? preset : ""} onValueChange={(v) => setPreset(v as DemoPreset)}>
+          <SelectTrigger
+            aria-label="Kỳ khác"
+            className={cn(
+              "h-7 w-auto gap-1 rounded-md border-0 bg-transparent px-3 text-[13px] font-medium text-muted-foreground shadow-none",
+              MORE_PERIODS.some((p) => p.value === preset) && "bg-background text-foreground shadow-sm",
+            )}
+          >
+            <SelectValue placeholder="Khác" />
+          </SelectTrigger>
+          <SelectContent>
+            {MORE_PERIODS.map((p) => (
+              <SelectItem key={p.value} value={p.value}>
+                {p.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </>
+  );
+
 
   return (
-    <div className="-m-4 min-h-[calc(100%+2rem)] bg-muted/50 p-4 md:p-6">
-      <div className="mx-auto max-w-[1440px] space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="-m-4 min-h-[calc(100%+2rem)] bg-muted/50 p-4 md:p-5">
+      {slot && createPortal(filters, slot)}
+      <div className="mx-auto max-w-[1440px] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-medium leading-8">Tổng quan</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{preset === "compare"
-                ? `${name} so với ${previousName.toLowerCase()}${upToDay ? `, tính đến ngày ${upToDay}` : ""}`
-                : formatRange(range.from, range.to)}{" "}
-              ·{" "}
+            <h1 className="text-xl font-semibold leading-7">Tổng quan</h1>
+            <p className="text-[13px] leading-5 text-muted-foreground">
+              {scopeName} · {periodText} ·{" "}
               <Link to="/dashboard-cu" className="underline underline-offset-2 hover:text-foreground">
                 Xem trang cũ
-              </Link></p>
+              </Link>
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.value}
-                  type="button"
-                  aria-pressed={preset === p.value}
-                  onClick={() => setPreset(p.value)}
-                  className={cn(
-                    "h-8 rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    preset === p.value && "bg-background text-foreground shadow-sm",
-                  )}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+            {!slot && filters}
             {preset === "compare" && (
               <div className="flex items-center gap-2">
                 {(["a", "b"] as const).map((side) => (
@@ -353,82 +422,186 @@ export function OverviewPage() {
                 <DatePicker value={customTo} onChange={setCustomTo} className="w-[132px]" />
               </div>
             )}
+            <Link
+              to="/orders"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Quản lý đơn hàng
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
 
-        <Card className="overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-          <div className="grid grid-cols-2 gap-px border-b bg-border lg:grid-cols-4">
-            <Kpi
-              label="Doanh thu"
-              value={summary ? <MoneyValue value={revenue} /> : "…"}
-              current={summary?.revenue}
-              previous={previous?.revenue}
-              previousName={previousName}
-              format={formatCompact}
-              active={metric === "revenue"}
-              onSelect={() => setMetric("revenue")}
-            />
-            <Kpi
-              label="Lợi nhuận"
-              value={loaded ? <MoneyValue value={left} className={left < 0 ? "text-destructive" : undefined} /> : "…"}
-              current={loaded ? left : undefined}
-              previous={previousLeft}
-              previousName={previousName}
-              format={formatCompact}
-              active={metric === "profit"}
-              onSelect={() => setMetric("profit")}
-            />
-            <Kpi
-              label="Số đơn"
-              value={show(summary, formatFull(count))}
-              current={summary?.invoiceCount}
-              previous={previous?.invoiceCount}
-              previousName={previousName}
-              format={formatFull}
-              active={metric === "orders"}
-              onSelect={() => setMetric("orders")}
-            />
-            <Kpi
-              label="Trung bình mỗi đơn"
-              value={summary ? <MoneyValue value={average} /> : "…"}
-              current={summary ? average : undefined}
-              previous={previousAverage}
-              previousName={previousName}
-              format={formatCompact}
-              active={metric === "average"}
-              onSelect={() => setMetric("average")}
-            />
-          </div>
-          <div className="p-4 md:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className={TITLE}>
-                {metricName} theo {groupBy === "hour" ? "giờ" : groupBy === "day" ? "ngày" : "tháng"}
-              </h2>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-2">
-                  <span className="h-0.5 w-4 rounded-full bg-primary" />
-                  {name}
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="w-4 border-t-2 border-dashed border-muted-foreground/50" />
+        <Card className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border shadow-[0_1px_2px_rgba(16,24,40,0.05)] lg:grid-cols-4">
+          <Kpi
+            label="Doanh thu"
+            value={summary ? <MoneyValue value={revenue} /> : "…"}
+            current={summary?.revenue}
+            previous={previous?.revenue}
+            previousName={previousName}
+            active={metric === "revenue"}
+            onSelect={() => setMetric("revenue")}
+          />
+          <Kpi
+            label="Số đơn"
+            value={show(summary, formatFull(count))}
+            current={summary?.invoiceCount}
+            previous={previous?.invoiceCount}
+            previousName={previousName}
+            active={metric === "orders"}
+            onSelect={() => setMetric("orders")}
+          />
+          <Kpi
+            label="Trung bình mỗi đơn"
+            value={summary ? <MoneyValue value={average} /> : "…"}
+            current={summary ? average : undefined}
+            previous={previousAverage}
+            previousName={previousName}
+            active={metric === "average"}
+            onSelect={() => setMetric("average")}
+          />
+          <Kpi
+            label="Lợi nhuận"
+            value={loaded ? <MoneyValue value={left} className={left < 0 ? "text-destructive" : undefined} /> : "…"}
+            current={loaded ? left : undefined}
+            previous={previousLeft}
+            previousName={previousName}
+            active={metric === "profit"}
+            onSelect={() => setMetric("profit")}
+          />
+        </Card>
+
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+          <Card className={cn(CARD, "flex flex-col p-4", isAdmin ? "lg:col-span-8" : "lg:col-span-12")}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-xs leading-4 text-muted-foreground">
+                  {metricName} theo {groupBy === "hour" ? "giờ" : groupBy === "day" ? "ngày" : "tháng"}
+                </h2>
+                <p className="mt-1 text-2xl font-semibold leading-8 tabular-nums">{metricTotal}</p>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {summary ? `${formatFull(count)} đơn, ${formatFull(summary.cancelledCount)} đơn hủy` : "…"}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex gap-1 rounded-lg bg-muted p-1">
+                  {([["line", "Đường cong"], ["bar", "Cột so sánh"]] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={mode === value}
+                      onClick={() => setMode(value)}
+                      className={cn(
+                        "h-6 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        mode === value && "bg-background text-foreground shadow-sm",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  aria-pressed={showPrevious}
+                  onClick={() => setShowPrevious((v) => !v)}
+                  className={cn(CHIP, showPrevious ? "bg-muted text-foreground" : "text-muted-foreground")}
+                >
                   {previousName}
-                  {preset !== "compare" && ` (${formatRange(previousStart, previousEnd)})`}
-                </span>
+                </button>
+                {ordersToggle && (
+                  <button
+                    type="button"
+                    aria-pressed={showOrders}
+                    onClick={() => setShowOrders((v) => !v)}
+                    className={cn(CHIP, showOrders ? "bg-muted text-foreground" : "text-muted-foreground")}
+                  >
+                    Số đơn
+                  </button>
+                )}
               </div>
             </div>
-            <div className="mt-4 h-64 xl:h-72">
+            <div className="mt-3 min-h-56 flex-1">
               {trend ? (
-                <TrendChart data={chart} format={metricFormat} />
+                <TrendChart
+                  data={chart}
+                  format={metricFormat}
+                  mode={mode}
+                  showPrevious={showPrevious}
+                  showOrders={ordersToggle && showOrders}
+                />
               ) : (
                 <p className={MUTED}>Đang tải…</p>
               )}
             </div>
-          </div>
-        </Card>
+          </Card>
+
+          {isAdmin && (
+            <div className="space-y-3 lg:col-span-4">
+              <Card className={cn(CARD, "p-4")}>
+                <CardHead title="Tình trạng đơn hàng" meta={summary ? `${formatFull(count)} đơn trong kỳ` : undefined} />
+                <div className="mt-3 flex items-baseline justify-between text-xs">
+                  <span className="text-muted-foreground">Đơn đã thu đủ tiền</span>
+                  <span className="font-semibold tabular-nums">
+                    {paidShare === null ? "—" : `${(Math.floor(paidShare * 10) / 10).toString().replace(".", ",")}%`}
+                  </span>
+                </div>
+                <div className="mt-2 h-2 rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${paidShare ?? 0}%` }} />
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <StatusTile to="/orders" label="Chờ xác nhận" value={show(pending, String(waiting.length))} dot="bg-amber-500" />
+                  <StatusTile to="/orders" label="Còn nợ" value={show(partial, String(owing.length))} dot="bg-destructive" />
+                  <StatusTile to="/preorders" label="Cọc chưa giao" value={show(preorders, String(notDelivered.length))} dot="bg-primary" />
+                  <StatusTile to="/orders" label="Đơn hủy trong kỳ" value={show(summary, String(summary?.cancelledCount ?? 0))} dot="bg-muted-foreground/40" />
+                </div>
+              </Card>
+
+              <Card className={cn(CARD, "p-4")}>
+                <CardHead title="Cần xử lý ngay" meta={partial ? `Còn phải thu ${formatCompact(owedTotal)}` : undefined} />
+                <ul className="mt-2 divide-y">
+                  {urgent.slice(0, 2).map(({ inv, amount, note }) => (
+                    <li key={inv.id} className="flex items-center gap-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm leading-5">
+                          <span className="font-medium">{inv.code}</span>{" "}
+                          <span className="text-muted-foreground">{inv.customer?.name ?? "Khách lẻ"}</span>
+                        </p>
+                        <p className="text-xs leading-4 tabular-nums text-muted-foreground">
+                          {money(amount)} · {note}
+                        </p>
+                      </div>
+                      <Link
+                        to="/orders"
+                        className="shrink-0 rounded-lg border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        Xem
+                      </Link>
+                    </li>
+                  ))}
+                  {low.length > 0 && (
+                    <li className="flex items-center gap-3 py-2">
+                      <p className="min-w-0 flex-1 text-sm">{low.length} món sắp hết hàng</p>
+                      <Link to="/inventory/products" className="shrink-0 rounded-lg border px-3 py-1 text-xs font-medium hover:bg-muted">
+                        Xem
+                      </Link>
+                    </li>
+                  )}
+                  {!urgent.length && !low.length && (
+                    <li className={cn("py-3", MUTED)}>{partial && pending ? "Không có việc gấp" : "Đang tải…"}</li>
+                  )}
+                </ul>
+                {urgent.length > 2 && (
+                  <Link to="/orders" className="mt-1 block text-xs font-medium text-primary hover:underline">
+                    Xem thêm {urgent.length - 2} đơn
+                  </Link>
+                )}
+              </Card>
+            </div>
+          )}
+        </div>
 
         {isAdmin && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <Card className={cn(CARD, "lg:col-span-8")}>
+            <Card className={CARD}>
               <CardHead title="Ba cơ sở" meta={`So với ${previousName.toLowerCase()}`} />
               <table className="mt-4 w-full text-sm tabular-nums">
                 <thead>
@@ -488,42 +661,6 @@ export function OverviewPage() {
                 </tbody>
               </table>
             </Card>
-
-            <Card className={cn(CARD, "lg:col-span-4")}>
-              <CardHead title="Cần xử lý" meta="Tính đến hiện tại" />
-              <ul className="-mx-2 mt-2">
-                <Todo
-                  to="/orders"
-                  label="Còn phải thu"
-                  detail={!partial ? "Đang tải…" : owedOld > 0 ? `${owedOld} hóa đơn quá 14 ngày` : `${owed.length} hóa đơn`}
-                  value={show(partial, formatCompact(owedTotal))}
-                  urgent={owedOld > 0}
-                />
-                <Todo
-                  to="/orders"
-                  label="Chờ xác nhận thanh toán"
-                  detail={pending ? `${pending.length} hóa đơn` : "Đang tải…"}
-                  value={show(pending, formatCompact(pendingTotal))}
-                  urgent={(pending?.length ?? 0) > 0}
-                />
-                <Todo
-                  to="/preorders"
-                  label="Đơn đặt cọc chưa giao"
-                  detail={preorders ? `${preorders.length} đơn, còn thu khi giao` : "Đang tải…"}
-                  value={show(preorders, formatCompact(preorderRest))}
-                />
-                <Todo
-                  to="/inventory/products"
-                  label="Hàng sắp hết"
-                  detail={
-                    !stock ? "Đang tải…" : watched.length === 0 ? "Chưa đặt mức tồn tối thiểu" : `Trong ${watched.length} món theo dõi`
-                  }
-                  value={watched.length === 0 ? "—" : String(low.length)}
-                  urgent={low.length > 0}
-                />
-              </ul>
-            </Card>
-          </div>
         )}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
