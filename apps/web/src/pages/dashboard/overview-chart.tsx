@@ -1,4 +1,4 @@
-// Biểu đồ chính của bản demo: kỳ này (đường liền, tô nhạt) so với kỳ trước (đường đứt).
+// Biểu đồ chính của trang Tổng quan: kỳ này (đường liền, tô nhạt) so với kỳ trước (đường đứt).
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCompact } from "./dashboard-widgets";
 

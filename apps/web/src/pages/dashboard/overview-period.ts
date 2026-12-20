@@ -1,4 +1,4 @@
-// Kỳ đang xem và kỳ đem ra so của bản demo. So theo lịch, đúng cách chủ cửa hàng nghĩ:
+// Kỳ đang xem và kỳ đem ra so của trang Tổng quan. So theo lịch, đúng cách chủ cửa hàng nghĩ:
 // tháng này với cùng ngày tháng trước, năm này với cùng ngày năm ngoái, hoặc hai tháng bất kỳ.
 import { getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
 

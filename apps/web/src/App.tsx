@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { PosLayout } from "@/components/layout/pos-layout";
 import { LoginPage } from "@/pages/auth/login-page";
 import { DashboardPage } from "@/pages/dashboard/dashboard-page";
-import { DashboardDemoPage } from "@/pages/dashboard/dashboard-demo-page";
+import { OverviewPage } from "@/pages/dashboard/overview-page";
 import { PosPage } from "@/pages/pos/pos-page";
 import { ProductsPage } from "@/pages/inventory/products-page";
 import { StockPage } from "@/pages/inventory/stock-page";
@@ -50,15 +50,15 @@ export default function App() {
             path="/dashboard"
             element={
               <MenuGuard menuKey={MENU_ITEMS.DASHBOARD}>
-                <DashboardPage />
+                <OverviewPage />
               </MenuGuard>
             }
           />
           <Route
-            path="/dashboard-demo"
+            path="/dashboard-cu"
             element={
               <MenuGuard menuKey={MENU_ITEMS.DASHBOARD}>
-                <DashboardDemoPage />
+                <DashboardPage />
               </MenuGuard>
             }
           />

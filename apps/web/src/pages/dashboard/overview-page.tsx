@@ -1,4 +1,4 @@
-// BẢN DEMO ý tưởng cho trang Tổng quan (/dashboard-demo). Không thay thế trang đang dùng.
+// Trang Tổng quan. Bản trước đó vẫn mở được ở /dashboard-cu.
 import { useState } from "react";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, ReceiptText } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -18,9 +18,9 @@ import { useInvoices } from "@/features/sales/hooks";
 import { usePreorders } from "@/features/preorders/hooks";
 import { useStock } from "@/features/inventory/hooks";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getComparison, monthKey, monthName, recentMonths, type DemoPreset } from "./dashboard-demo-period";
+import { getComparison, monthKey, monthName, recentMonths, type DemoPreset } from "./overview-period";
 import { cn, formatRelativeTime } from "@/lib/utils";
-import { TrendChart } from "./dashboard-demo-chart";
+import { TrendChart } from "./overview-chart";
 import { MoneyValue, formatCompact, formatFull } from "./dashboard-widgets";
 import type { TrendPoint } from "@/features/reports/api";
 
@@ -193,10 +193,12 @@ function Todo({
   );
 }
 
-export function DashboardDemoPage() {
+export function OverviewPage() {
   const branchId = useReportBranchId();
+  // So sánh các cơ sở và việc cần xử lý chỉ dành cho admin, giống trang trước.
+  const isAdmin = useAuthStore((s) => s.user?.role === "admin");
   const firstBranchId = useAuthStore((s) => s.user?.branches[0]?.id ?? "");
-  const [preset, setPreset] = useState<DemoPreset>("this_year");
+  const [preset, setPreset] = useState<DemoPreset>("this_month");
   // Mặc định so hai tháng đã trọn gần nhất.
   const [months, setMonths] = useState(() => {
     const now = new Date();
@@ -235,8 +237,8 @@ export function DashboardDemoPage() {
     from: from > SELLER_SINCE_ISO ? from : SELLER_SINCE_ISO,
     to,
   });
-  const { data: partial } = useInvoices({ paymentStatus: "PARTIAL", status: "COMPLETED" });
-  const { data: pending } = useInvoices({ paymentStatus: "PENDING", status: "COMPLETED" });
+  const { data: partial } = useInvoices({ paymentStatus: "PARTIAL", status: "COMPLETED" }, { enabled: isAdmin });
+  const { data: pending } = useInvoices({ paymentStatus: "PENDING", status: "COMPLETED" }, { enabled: isAdmin });
   const { data: preorders } = usePreorders({ status: "DEPOSITED" });
   const { data: stock } = useStock({ branchId: branchId ?? firstBranchId });
 
@@ -298,7 +300,10 @@ export function DashboardDemoPage() {
             <p className="mt-1 text-sm text-muted-foreground">{preset === "compare"
                 ? `${name} so với ${previousName.toLowerCase()}${upToDay ? `, tính đến ngày ${upToDay}` : ""}`
                 : formatRange(range.from, range.to)}{" "}
-              · bản demo</p>
+              ·{" "}
+              <Link to="/dashboard-cu" className="underline underline-offset-2 hover:text-foreground">
+                Xem trang cũ
+              </Link></p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
@@ -421,103 +426,105 @@ export function DashboardDemoPage() {
           </div>
         </Card>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <Card className={cn(CARD, "lg:col-span-8")}>
-            <CardHead title="Ba cơ sở" meta={`So với ${previousName.toLowerCase()}`} />
-            <table className="mt-4 w-full text-sm tabular-nums">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="pb-2 font-normal">Cơ sở</th>
-                  <th className="pb-2 text-right font-normal">Doanh thu</th>
-                  <th className="pb-2 text-right font-normal">Tăng giảm</th>
-                  <th className="pb-2 text-right font-normal">Số đơn</th>
-                  <th className="hidden pb-2 text-right font-normal xl:table-cell">TB mỗi đơn</th>
-                  <th className="hidden w-[26%] pb-2 pl-6 font-normal md:table-cell">Tỷ trọng</th>
-                </tr>
-              </thead>
-              <tbody>
-                {!branches && (
-                  <tr>
-                    <td colSpan={6} className={cn("py-3", MUTED)}>
-                      Đang tải…
-                    </td>
+        {isAdmin && (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <Card className={cn(CARD, "lg:col-span-8")}>
+              <CardHead title="Ba cơ sở" meta={`So với ${previousName.toLowerCase()}`} />
+              <table className="mt-4 w-full text-sm tabular-nums">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="pb-2 font-normal">Cơ sở</th>
+                    <th className="pb-2 text-right font-normal">Doanh thu</th>
+                    <th className="pb-2 text-right font-normal">Tăng giảm</th>
+                    <th className="pb-2 text-right font-normal">Số đơn</th>
+                    <th className="hidden pb-2 text-right font-normal xl:table-cell">TB mỗi đơn</th>
+                    <th className="hidden w-[26%] pb-2 pl-6 font-normal md:table-cell">Tỷ trọng</th>
                   </tr>
-                )}
-                {branchRows.map((b, i) => {
-                  const share = branchTotal > 0 ? (b.revenue / branchTotal) * 100 : 0;
-                  const change = b.revenue - (previousBranches?.find((p) => p.branchId === b.branchId)?.revenue ?? 0);
-                  const color = BRANCH_COLORS[i % BRANCH_COLORS.length];
-                  return (
-                    <tr key={b.branchId} className="border-b transition-colors last:border-0 hover:bg-muted/40">
-                      <td className="py-3">
-                        <span className="flex items-center gap-2">
-                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                          {b.branchName}
-                        </span>
-                      </td>
-                      <td className="py-3 text-right font-medium">{formatCompact(b.revenue)}</td>
-                      <td
-                        className={cn(
-                          "py-3 text-right",
-                          change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground",
-                        )}
-                      >
-                        {!previousBranches || change === 0 ? "—" : `${change > 0 ? "+" : "−"}${formatCompact(Math.abs(change))}`}
-                      </td>
-                      <td className="py-3 text-right">{b.invoiceCount}</td>
-                      <td className="hidden py-3 text-right xl:table-cell">
-                        {formatCompact(b.invoiceCount ? b.revenue / b.invoiceCount : 0)}
-                      </td>
-                      <td className="hidden py-3 pl-6 md:table-cell">
-                        <div className="flex items-center gap-3">
-                          <div className="h-1.5 flex-1 rounded-full bg-muted">
-                            <div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: color }} />
-                          </div>
-                          <span className="w-10 text-right">{Math.round(share)}%</span>
-                        </div>
+                </thead>
+                <tbody>
+                  {!branches && (
+                    <tr>
+                      <td colSpan={6} className={cn("py-3", MUTED)}>
+                        Đang tải…
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </Card>
+                  )}
+                  {branchRows.map((b, i) => {
+                    const share = branchTotal > 0 ? (b.revenue / branchTotal) * 100 : 0;
+                    const change = b.revenue - (previousBranches?.find((p) => p.branchId === b.branchId)?.revenue ?? 0);
+                    const color = BRANCH_COLORS[i % BRANCH_COLORS.length];
+                    return (
+                      <tr key={b.branchId} className="border-b transition-colors last:border-0 hover:bg-muted/40">
+                        <td className="py-3">
+                          <span className="flex items-center gap-2">
+                            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                            {b.branchName}
+                          </span>
+                        </td>
+                        <td className="py-3 text-right font-medium">{formatCompact(b.revenue)}</td>
+                        <td
+                          className={cn(
+                            "py-3 text-right",
+                            change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground",
+                          )}
+                        >
+                          {!previousBranches || change === 0 ? "—" : `${change > 0 ? "+" : "−"}${formatCompact(Math.abs(change))}`}
+                        </td>
+                        <td className="py-3 text-right">{b.invoiceCount}</td>
+                        <td className="hidden py-3 text-right xl:table-cell">
+                          {formatCompact(b.invoiceCount ? b.revenue / b.invoiceCount : 0)}
+                        </td>
+                        <td className="hidden py-3 pl-6 md:table-cell">
+                          <div className="flex items-center gap-3">
+                            <div className="h-1.5 flex-1 rounded-full bg-muted">
+                              <div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: color }} />
+                            </div>
+                            <span className="w-10 text-right">{Math.round(share)}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Card>
 
-          <Card className={cn(CARD, "lg:col-span-4")}>
-            <CardHead title="Cần xử lý" meta="Tính đến hiện tại" />
-            <ul className="-mx-2 mt-2">
-              <Todo
-                to="/orders"
-                label="Còn phải thu"
-                detail={!partial ? "Đang tải…" : owedOld > 0 ? `${owedOld} hóa đơn quá 14 ngày` : `${owed.length} hóa đơn`}
-                value={show(partial, formatCompact(owedTotal))}
-                urgent={owedOld > 0}
-              />
-              <Todo
-                to="/orders"
-                label="Chờ xác nhận thanh toán"
-                detail={pending ? `${pending.length} hóa đơn` : "Đang tải…"}
-                value={show(pending, formatCompact(pendingTotal))}
-                urgent={(pending?.length ?? 0) > 0}
-              />
-              <Todo
-                to="/preorders"
-                label="Đơn đặt cọc chưa giao"
-                detail={preorders ? `${preorders.length} đơn, còn thu khi giao` : "Đang tải…"}
-                value={show(preorders, formatCompact(preorderRest))}
-              />
-              <Todo
-                to="/inventory/products"
-                label="Hàng sắp hết"
-                detail={
-                  !stock ? "Đang tải…" : watched.length === 0 ? "Chưa đặt mức tồn tối thiểu" : `Trong ${watched.length} món theo dõi`
-                }
-                value={watched.length === 0 ? "—" : String(low.length)}
-                urgent={low.length > 0}
-              />
-            </ul>
-          </Card>
-        </div>
+            <Card className={cn(CARD, "lg:col-span-4")}>
+              <CardHead title="Cần xử lý" meta="Tính đến hiện tại" />
+              <ul className="-mx-2 mt-2">
+                <Todo
+                  to="/orders"
+                  label="Còn phải thu"
+                  detail={!partial ? "Đang tải…" : owedOld > 0 ? `${owedOld} hóa đơn quá 14 ngày` : `${owed.length} hóa đơn`}
+                  value={show(partial, formatCompact(owedTotal))}
+                  urgent={owedOld > 0}
+                />
+                <Todo
+                  to="/orders"
+                  label="Chờ xác nhận thanh toán"
+                  detail={pending ? `${pending.length} hóa đơn` : "Đang tải…"}
+                  value={show(pending, formatCompact(pendingTotal))}
+                  urgent={(pending?.length ?? 0) > 0}
+                />
+                <Todo
+                  to="/preorders"
+                  label="Đơn đặt cọc chưa giao"
+                  detail={preorders ? `${preorders.length} đơn, còn thu khi giao` : "Đang tải…"}
+                  value={show(preorders, formatCompact(preorderRest))}
+                />
+                <Todo
+                  to="/inventory/products"
+                  label="Hàng sắp hết"
+                  detail={
+                    !stock ? "Đang tải…" : watched.length === 0 ? "Chưa đặt mức tồn tối thiểu" : `Trong ${watched.length} món theo dõi`
+                  }
+                  value={watched.length === 0 ? "—" : String(low.length)}
+                  urgent={low.length > 0}
+                />
+              </ul>
+            </Card>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className={CARD}>

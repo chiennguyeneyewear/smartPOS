@@ -58,7 +58,7 @@ export function Sidebar() {
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                linkClass({ isActive: isActive || (item.to === "/dashboard" && pathname === "/dashboard-demo") })
+                linkClass({ isActive: isActive || (item.to === "/dashboard" && pathname === "/dashboard-cu") })
               }
             >
               <Icon className="h-4 w-4" />
