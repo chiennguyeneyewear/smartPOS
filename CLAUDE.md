@@ -60,8 +60,8 @@ npm run build --workspace=apps/web
 - **Sửa thanh toán** (`confirmInvoicePayment`) ghi dòng mới hoặc dòng bị đổi vào **ngày lập hóa đơn**.
 - Hủy đơn không ghi lại ai đã hủy. Không có chức năng khôi phục đơn hủy (chủ dự án đã yêu cầu gỡ,
   đừng thêm lại nếu không được nhờ).
-- Trang Đơn hàng chỉ tải **200 hóa đơn mới nhất** trong khoảng ngày đang lọc. Đừng kết luận một đơn không
-  tồn tại chỉ vì không thấy trong danh sách.
+- `listInvoices` trả **đủ mọi đơn** khi có cả ngày bắt đầu và ngày kết thúc (trang Đơn hàng cộng tổng từ
+  danh sách này, đừng cắt bớt). Không lọc ngày thì chỉ trả **200 đơn mới nhất**.
 - Ngày giờ tính theo giờ Việt Nam (UTC+7).
 
 ## Lỗi hay gặp

@@ -682,7 +682,9 @@ export async function listInvoices(filters: {
       fitter: true,
     },
     orderBy: { createdAt: "desc" },
-    take: 200,
+    // A bounded date range must come back whole: the Đơn hàng page adds up its totals from these rows,
+    // so cutting at 200 silently under-reported a busy month. Only open-ended lists stay capped.
+    ...(filters.from && filters.to ? {} : { take: 200 }),
   });
 
   const userIds = [...new Set(invoices.map((inv) => inv.createdById))];
