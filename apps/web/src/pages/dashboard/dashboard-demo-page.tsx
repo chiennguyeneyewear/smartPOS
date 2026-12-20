@@ -208,13 +208,6 @@ export function DashboardDemoPage() {
     previous && previousProfit && previousCash
       ? previous.revenue - previousProfit.cost - previousCash.expenses
       : undefined;
-  const received = (cash?.cash ?? 0) + (cash?.transfer ?? 0) + (cash?.card ?? 0);
-  const split = [
-    { label: "Giá vốn", value: cost, color: "hsl(var(--muted-foreground) / 0.45)" },
-    { label: "Chi tiêu", value: spent, color: "#eda100" },
-    { label: "Lợi nhuận", value: left, color: "hsl(var(--primary))" },
-  ];
-
   const owed = (partial ?? []).map((inv) => ({
     amount: inv.totalAmount - inv.depositAmount - inv.payments.reduce((s, p) => s + p.amount, 0),
     days: Math.floor((Date.now() - new Date(inv.completedAt ?? inv.createdAt).getTime()) / DAY_MS),
@@ -301,66 +294,6 @@ export function DashboardDemoPage() {
             }
             format={formatCompact}
           />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <Card className={cn(CARD, "flex flex-col lg:col-span-8")}>
-            <h2 className={TITLE}>Doanh thu đi đâu</h2>
-            <div className="flex flex-1 flex-col justify-center">
-              <div className="mt-4 flex h-4 gap-0.5 overflow-hidden rounded bg-muted">
-                {loaded &&
-                  split.map((part) =>
-                    part.value > 0 ? (
-                      <div
-                        key={part.label}
-                        title={`${part.label}: ${money(part.value)}`}
-                        className="min-w-[2px] basis-0"
-                        style={{ flexGrow: part.value, backgroundColor: part.color }}
-                      />
-                    ) : null,
-                  )}
-              </div>
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {split.map((part) => (
-                  <div key={part.label} className="min-w-0">
-                    <p className={cn("flex items-center gap-2", MUTED)}>
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: part.color }} />
-                      {part.label}
-                      {loaded && revenue > 0 && (
-                        <span className="tabular-nums">
-                          {part.value > 0 && part.value / revenue < 0.01 ? "<1" : Math.round((part.value / revenue) * 100)}%
-                        </span>
-                      )}
-                    </p>
-                    <p className="mt-1 text-base font-medium leading-6 tabular-nums">
-                      {show(loaded, money(part.value))}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Card>
-
-          <Card className={cn(CARD, "lg:col-span-4")}>
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className={TITLE}>Tiền đã thu</h2>
-              <span className="text-lg font-medium tabular-nums">{show(cash, money(received))}</span>
-            </div>
-            <dl className="mt-2 divide-y text-sm">
-              {[
-                { label: "Tiền mặt", value: cash?.cash },
-                { label: "Chuyển khoản", value: cash?.transfer },
-                ...(cash?.card ? [{ label: "Quẹt thẻ", value: cash.card }] : []),
-                { label: "Chờ xác nhận, chưa cộng", value: cash?.pending },
-              ].map((row) => (
-                <div key={row.label} className="flex items-baseline justify-between gap-3 py-2">
-                  <dt className="text-muted-foreground">{row.label}</dt>
-                  <dd className="font-medium tabular-nums">{show(cash, money(row.value ?? 0))}</dd>
-                </div>
-              ))}
-            </dl>
-            {!!cash?.refunded && <p className="text-xs text-muted-foreground">Đã hoàn cọc {money(cash.refunded)}</p>}
-          </Card>
         </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
