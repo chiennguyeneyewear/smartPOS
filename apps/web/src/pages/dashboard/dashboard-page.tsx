@@ -65,11 +65,6 @@ function Stat({ label, sub, children }: { label: string; sub?: string; children:
   );
 }
 
-// Dấu phép tính giữa các số: Doanh thu − Giá vốn = Lợi nhuận.
-function Operator({ children }: { children: string }) {
-  return <span className="hidden pt-7 text-xl leading-8 text-muted-foreground sm:block">{children}</span>;
-}
-
 // Each widget can override the page-wide period without touching the others;
 // changing the page-wide selector resets every widget back to following it.
 // A card with `since` instead starts on (and resets to) "from that day until today".
@@ -330,15 +325,13 @@ export function DashboardPage() {
         </div>
 
         <Card className={cn(CARD_CLASS, "flex flex-col xl:flex-row")}>
-          <div className="grid grid-cols-1 content-start gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 xl:flex-[3]">
+          <div className="grid grid-cols-1 content-start gap-4 p-5 sm:grid-cols-3 xl:flex-[3]">
             <Stat label="Doanh thu" sub={`${summary?.invoiceCount ?? 0} hóa đơn`}>
               <MoneyValue value={rowRevenue} />
             </Stat>
-            <Operator>−</Operator>
             <Stat label="Giá vốn">
               <MoneyValue value={rowCost} />
             </Stat>
-            <Operator>=</Operator>
             <Stat label="Lợi nhuận" sub={`Biên lợi nhuận ${profitMargin.toFixed(1).replace(".", ",")}%`}>
               <MoneyValue value={rowProfit} className={rowProfit < 0 ? "text-destructive" : undefined} />
             </Stat>
