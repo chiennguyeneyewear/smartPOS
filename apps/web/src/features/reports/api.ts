@@ -137,6 +137,20 @@ export async function fetchSalesStaffPerformance(params: ReportRange) {
   return data;
 }
 
+export interface CashFlow {
+  cash: number;
+  transfer: number;
+  card: number;
+  pending: number;
+  refunded: number;
+  expenses: number;
+}
+
+export async function fetchCashFlow(params: ReportRange) {
+  const { data } = await apiClient.get<CashFlow>("/reports/cash-flow", { params });
+  return data;
+}
+
 export interface ProductAnalysis {
   product: { id: string; sku: string; name: string };
   days: number;

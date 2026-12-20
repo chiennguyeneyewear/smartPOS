@@ -444,6 +444,59 @@ export async function getSalesStaffPerformance(range: DateRange) {
   return { data, unassignedRevenue: Math.round(unassignedRevenue) };
 }
 
+// Tiền thật trong kỳ: thu theo ngày trả (payment.createdAt), cộng tiền cọc đặt hàng, trừ cọc hoàn lại;
+// kèm chi tiêu (ghi theo ngày Việt Nam). Chỉ đọc.
+export async function getCashFlow(range: DateRange) {
+  const from = new Date(range.from!);
+  const to = new Date(range.to!);
+  const branch = range.branchId ? { branchId: range.branchId } : {};
+  const vnDay = (d: Date) => {
+    const p = toVnParts(d);
+    return `${p.year}-${String(p.month + 1).padStart(2, "0")}-${String(p.date).padStart(2, "0")}`;
+  };
+
+  const [payments, pending, deposits, refunds, expenses] = await Promise.all([
+    prisma.payment.groupBy({
+      by: ["method"],
+      where: { createdAt: { gte: from, lte: to }, invoice: { ...branch, status: "COMPLETED" } },
+      _sum: { amount: true },
+    }),
+    prisma.invoice.aggregate({
+      where: { ...branch, status: "COMPLETED", paymentStatus: "PENDING", completedAt: { gte: from, lte: to } },
+      _sum: { totalAmount: true, depositAmount: true },
+    }),
+    prisma.preorder.groupBy({
+      by: ["depositMethod"],
+      where: { ...branch, createdAt: { gte: from, lte: to } },
+      _sum: { depositAmount: true },
+    }),
+    prisma.preorder.aggregate({
+      where: { ...branch, status: "CANCELLED", cancelledAt: { gte: from, lte: to } },
+      _sum: { refundAmount: true },
+    }),
+    prisma.expense.aggregate({
+      where: { ...branch, date: { gte: vnDay(from), lte: vnDay(to) } },
+      _sum: { amount: true },
+    }),
+  ]);
+
+  const received = (method: string) =>
+    Number(payments.find((p) => p.method === method)?._sum.amount ?? 0) +
+    Number(deposits.find((d) => d.depositMethod === method)?._sum.depositAmount ?? 0);
+
+  return {
+    cash: received("CASH"),
+    transfer: received("BANK_TRANSFER"),
+    card: received("CARD"),
+    pending:
+      Number(pending._sum.totalAmount ?? 0) -
+      Number(pending._sum.depositAmount ?? 0) +
+      Number(deposits.find((d) => d.depositMethod === null)?._sum.depositAmount ?? 0),
+    refunded: Number(refunds._sum.refundAmount ?? 0),
+    expenses: Number(expenses._sum.amount ?? 0),
+  };
+}
+
 export async function getProfit(range: DateRange) {
   const items = await prisma.invoiceItem.findMany({
     where: { invoice: dateFilter(range) },

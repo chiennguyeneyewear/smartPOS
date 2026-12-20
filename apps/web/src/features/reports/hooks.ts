@@ -10,6 +10,7 @@ import {
   fetchRevenue,
   fetchSalesStaffPerformance,
   fetchSellerPerformance,
+  fetchCashFlow,
   fetchStockValue,
   fetchTopCustomers,
   fetchTopProducts,
@@ -82,6 +83,10 @@ export function useSalesStaffPerformanceReport(params: ReportRange) {
     queryKey: ["reports", "sales-staff-performance", params],
     queryFn: () => fetchSalesStaffPerformance(params),
   });
+}
+
+export function useCashFlowReport(params: ReportRange) {
+  return useQuery({ queryKey: ["reports", "cash-flow", params], queryFn: () => fetchCashFlow(params) });
 }
 
 export function useSellerPerformanceReport(params: ReportRange) {
