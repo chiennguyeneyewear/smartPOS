@@ -131,7 +131,7 @@ export function RankedBars({
                 "h-full rounded-full transition-colors",
                 index === 0 ? "bg-primary" : "bg-muted-foreground/40 group-hover:bg-muted-foreground/70",
               )}
-              style={{ width: `${(item.value / max) * 100}%`, minWidth: 2 }}
+              style={{ width: `${(item.value / max) * 100}%`, minWidth: item.value > 0 ? 2 : 0 }}
             />
           </div>
           <div className="pointer-events-none absolute left-1/2 top-1 z-10 hidden -translate-x-1/2 group-hover:block">

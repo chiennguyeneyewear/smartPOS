@@ -8,6 +8,7 @@ import {
   fetchProductAnalysis,
   fetchProfit,
   fetchRevenue,
+  fetchSalesStaffPerformance,
   fetchSellerPerformance,
   fetchStockValue,
   fetchTopCustomers,
@@ -74,6 +75,13 @@ export function useCategoryPerformanceReport(params: ReportRange) {
 
 export function useCustomerInsightsReport(params: ReportRange) {
   return useQuery({ queryKey: ["reports", "customer-insights", params], queryFn: () => fetchCustomerInsights(params) });
+}
+
+export function useSalesStaffPerformanceReport(params: ReportRange) {
+  return useQuery({
+    queryKey: ["reports", "sales-staff-performance", params],
+    queryFn: () => fetchSalesStaffPerformance(params),
+  });
 }
 
 export function useSellerPerformanceReport(params: ReportRange) {

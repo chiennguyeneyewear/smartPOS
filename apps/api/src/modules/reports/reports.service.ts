@@ -413,6 +413,37 @@ export async function getSellerPerformance(range: DateRange) {
     .sort((a, b) => b.revenue - a.revenue);
 }
 
+// Doanh số theo "Người bán" chọn trên từng dòng hàng (danh sách sales_staff, khác tài khoản đăng nhập).
+// Giảm giá của cả hóa đơn được chia theo tỷ lệ từng dòng, để tổng khớp với doanh thu.
+export async function getSalesStaffPerformance(range: DateRange) {
+  const [staff, invoices] = await Promise.all([
+    prisma.salesStaff.findMany({ select: { id: true, name: true } }),
+    prisma.invoice.findMany({
+      where: dateFilter(range),
+      select: { totalAmount: true, items: { select: { sellerId: true, lineTotal: true } } },
+    }),
+  ]);
+
+  const totals = new Map<string, number>(staff.map((s) => [s.id, 0]));
+  let unassignedRevenue = 0;
+  for (const invoice of invoices) {
+    const linesTotal = invoice.items.reduce((sum, item) => sum + Number(item.lineTotal), 0);
+    if (linesTotal <= 0) continue;
+    const factor = Number(invoice.totalAmount) / linesTotal;
+    for (const item of invoice.items) {
+      const share = Number(item.lineTotal) * factor;
+      const current = item.sellerId ? totals.get(item.sellerId) : undefined;
+      if (current === undefined) unassignedRevenue += share;
+      else totals.set(item.sellerId!, current + share);
+    }
+  }
+
+  const data = staff
+    .map((s) => ({ sellerId: s.id, name: s.name, revenue: Math.round(totals.get(s.id) ?? 0) }))
+    .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name, "vi"));
+  return { data, unassignedRevenue: Math.round(unassignedRevenue) };
+}
+
 export async function getProfit(range: DateRange) {
   const items = await prisma.invoiceItem.findMany({
     where: { invoice: dateFilter(range) },

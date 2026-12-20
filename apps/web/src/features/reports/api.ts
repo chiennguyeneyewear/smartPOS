@@ -126,6 +126,17 @@ export async function fetchSellerPerformance(params: ReportRange) {
   return data.data;
 }
 
+export interface SalesStaffPerformance {
+  data: { sellerId: string; name: string; revenue: number }[];
+  // Doanh số của những dòng hàng chưa chọn người bán.
+  unassignedRevenue: number;
+}
+
+export async function fetchSalesStaffPerformance(params: ReportRange) {
+  const { data } = await apiClient.get<SalesStaffPerformance>("/reports/sales-staff-performance", { params });
+  return data;
+}
+
 export interface ProductAnalysis {
   product: { id: string; sku: string; name: string };
   days: number;

@@ -24,7 +24,7 @@ import {
   useDashboardSummary,
   useProfitReport,
   useRevenueReport,
-  useSellerPerformanceReport,
+  useSalesStaffPerformanceReport,
   useTopCustomersReport,
   useTopProductsReport,
 } from "@/features/reports/hooks";
@@ -37,6 +37,9 @@ const CARD_TITLE_CLASS = "text-[15px] font-medium leading-5";
 const LABEL_CLASS = "text-[13px] leading-5 text-muted-foreground";
 const FIGURE_CLASS = "text-2xl font-medium leading-8 tabular-nums 2xl:text-[28px]";
 const EMPTY_CLASS = "flex h-32 items-center justify-center text-sm text-muted-foreground";
+// Bảng nhân viên bán hàng chỉ tính từ ngày bắt đầu ghi "Người bán" này.
+const SELLER_SINCE = "2026-10-01";
+const SELLER_SINCE_ISO = new Date(`${SELLER_SINCE}T00:00:00+07:00`).toISOString();
 // Một màu cố định cho mỗi chi nhánh (đã kiểm tra phân biệt được với người mù màu); tên và số luôn đi kèm.
 const BRANCH_COLORS = ["hsl(var(--primary))", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7", "#e87ba4"];
 
@@ -69,13 +72,15 @@ function Operator({ children }: { children: string }) {
 
 // Each widget can override the page-wide period without touching the others;
 // changing the page-wide selector resets every widget back to following it.
-function useCardPeriod(globalPreset: PeriodPreset, customFrom: string, customTo: string) {
-  const [override, setOverride] = useState<PeriodPreset | null>(null);
+// A card with `since` instead starts on (and resets to) "from that day until today".
+function useCardPeriod(globalPreset: PeriodPreset, customFrom: string, customTo: string, since?: string) {
+  const pinned = () => (since ? { from: since, to: toDateInputValue(new Date()) } : null);
+  const [override, setOverride] = useState<PeriodPreset | null>(since ? "custom" : null);
   // Dates picked for this card alone; null = use the page-wide custom dates.
-  const [own, setOwn] = useState<{ from: string; to: string } | null>(null);
+  const [own, setOwn] = useState<{ from: string; to: string } | null>(pinned);
   useEffect(() => {
-    setOverride(null);
-    setOwn(null);
+    setOverride(since ? "custom" : null);
+    setOwn(pinned());
   }, [globalPreset, customFrom, customTo]);
   const preset = override ?? globalPreset;
   const from = own?.from ?? customFrom;
@@ -200,7 +205,7 @@ export function DashboardPage() {
   const chartData = useMemo(() => revenue ?? [], [revenue]);
 
   const branchPeriod = useCardPeriod(preset, customFrom, customTo);
-  const sellerPeriod = useCardPeriod(preset, customFrom, customTo);
+  const sellerPeriod = useCardPeriod(preset, customFrom, customTo, SELLER_SINCE);
   const productsPeriod = useCardPeriod(preset, customFrom, customTo);
   const [productMetric, setProductMetric] = useState<"revenue" | "quantity">("revenue");
   const customersPeriod = useCardPeriod(preset, customFrom, customTo);
@@ -237,10 +242,11 @@ export function DashboardPage() {
     to: branchPeriod.toIso,
     createdById,
   });
-  const { data: sellerPerformance } = useSellerPerformanceReport({
+  const { data: sellerPerformance } = useSalesStaffPerformanceReport({
     branchId: reportBranchId,
     createdById,
-    from: sellerPeriod.fromIso,
+    // Không bao giờ tính trước ngày bắt đầu, kể cả khi chọn "Năm này".
+    from: sellerPeriod.fromIso > SELLER_SINCE_ISO ? sellerPeriod.fromIso : SELLER_SINCE_ISO,
     to: sellerPeriod.toIso,
   });
 
@@ -263,7 +269,7 @@ export function DashboardPage() {
     [topCustomers],
   );
   const sellerData = useMemo(
-    () => (sellerPerformance ?? []).map((s) => ({ key: s.userId, name: s.username, value: s.revenue })),
+    () => (sellerPerformance?.data ?? []).map((s) => ({ key: s.sellerId, name: s.name, value: s.revenue })),
     [sellerPerformance],
   );
   // Every tile in the row follows the page-wide period: revenue/cancellations/growth come from the
@@ -499,7 +505,10 @@ export function DashboardPage() {
 
           <Card className={CARD_CLASS}>
             <CardHeader className={CARD_HEADER_CLASS}>
-              <CardTitle className={CARD_TITLE_CLASS}>Top nhân viên bán tốt</CardTitle>
+              <div>
+                <CardTitle className={CARD_TITLE_CLASS}>Top nhân viên bán tốt</CardTitle>
+                <p className="mt-1 text-xs text-muted-foreground">Tính từ 01/10/2026</p>
+              </div>
               <PeriodSelect period={sellerPeriod} />
             </CardHeader>
             <CardContent className="px-5 pb-4">
@@ -507,6 +516,12 @@ export function DashboardPage() {
                 <RankedBars items={sellerData} formatLabel={formatCompact} formatTooltip={formatFull} />
               ) : (
                 <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
+              )}
+              {!!sellerPerformance?.unassignedRevenue && (
+                <p className="mt-2 flex justify-between gap-3 border-t pt-3 text-[13px] text-muted-foreground">
+                  <span>Chưa chọn người bán</span>
+                  <span className="tabular-nums">{formatCompact(sellerPerformance.unassignedRevenue)}</span>
+                </p>
               )}
             </CardContent>
           </Card>

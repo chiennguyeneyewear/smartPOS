@@ -120,6 +120,11 @@ export function registerReportRoutes(app: FastifyInstance) {
     return { data };
   });
 
+  app.get("/reports/sales-staff-performance", { preHandler: guard }, async (request) => {
+    const query = request.query as { branchId?: string; from?: string; to?: string; createdById?: string };
+    return reportsService.getSalesStaffPerformance(query);
+  });
+
   app.get("/reports/profit", { preHandler: guard }, async (request) => {
     const query = request.query as { branchId?: string; from?: string; to?: string; createdById?: string };
     return reportsService.getProfit(query);
