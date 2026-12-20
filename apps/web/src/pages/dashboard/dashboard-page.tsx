@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { ArrowDownRight, ArrowUpRight, ReceiptText, RotateCcw } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +11,6 @@ import { formatCurrency, formatRelativeTime } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import {
-  ChartTooltip,
   ColumnBars,
   MoneyValue,
   RankedBars,
@@ -34,9 +31,14 @@ import {
 import { useInvoices } from "@/features/sales/hooks";
 import { PERIOD_PRESET_OPTIONS, formatPeriodLabel, getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
 
-const LABEL_CLASS = "text-xs font-medium uppercase tracking-wider text-muted-foreground";
+const CARD_CLASS = "rounded-xl shadow-none";
+const CARD_HEADER_CLASS = "flex-row flex-wrap items-center justify-between gap-3 space-y-0 p-5 pb-4";
+const CARD_TITLE_CLASS = "text-[15px] font-medium leading-5";
+const LABEL_CLASS = "text-[13px] leading-5 text-muted-foreground";
+const FIGURE_CLASS = "text-2xl font-medium leading-8 tabular-nums 2xl:text-[28px]";
 const EMPTY_CLASS = "flex h-32 items-center justify-center text-sm text-muted-foreground";
-const BRANCH_COLORS = ["hsl(var(--primary))", "#f97316", "#eab308", "#22c55e", "#a855f7", "#ec4899"];
+// Một màu cố định cho mỗi chi nhánh (đã kiểm tra phân biệt được với người mù màu); tên và số luôn đi kèm.
+const BRANCH_COLORS = ["hsl(var(--primary))", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7", "#e87ba4"];
 
 type ChartMode = "day" | "hour" | "weekday";
 
@@ -50,24 +52,19 @@ function toDateInputValue(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function StatTile({
-  label,
-  gradient,
-  sub,
-  children,
-}: {
-  label: string;
-  gradient: string;
-  sub?: string;
-  children: React.ReactNode;
-}) {
+function Stat({ label, sub, children }: { label: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div className={cn("rounded-xl bg-gradient-to-br p-4 text-white shadow-sm", gradient)}>
-      <p className="text-xs font-medium uppercase tracking-wider text-white/80">{label}</p>
-      <div className="mt-2">{children}</div>
-      {sub && <p className="mt-1 text-xs text-white/80">{sub}</p>}
+    <div className="min-w-0">
+      <p className={LABEL_CLASS}>{label}</p>
+      <div className={cn("mt-2", FIGURE_CLASS)}>{children}</div>
+      {sub && <p className="mt-1 text-xs leading-4 text-muted-foreground">{sub}</p>}
     </div>
   );
+}
+
+// Dấu phép tính giữa các số: Doanh thu − Giá vốn = Lợi nhuận.
+function Operator({ children }: { children: string }) {
+  return <span className="hidden pt-7 text-xl leading-8 text-muted-foreground sm:block">{children}</span>;
 }
 
 // Each widget can override the page-wide period without touching the others;
@@ -155,7 +152,7 @@ function PeriodSelect({
       </DialogContent>
     </Dialog>
     <Select value={period.preset} onValueChange={(v) => choose(v as PeriodPreset)}>
-      <SelectTrigger className="h-8 w-auto min-w-[150px] shrink-0 gap-2 whitespace-nowrap text-xs">
+      <SelectTrigger className="h-8 w-auto shrink-0 gap-2 whitespace-nowrap rounded-lg text-[13px] text-muted-foreground shadow-none">
         <SelectValue>{period.label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -279,286 +276,286 @@ export function DashboardPage() {
   const growthPct = summary?.changeVsPreviousPct ?? 0;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageHeader
-          title="Tổng quan"
-          description={`Kết quả bán hàng: ${periodLabel}${selectedUserName ? ` · ${selectedUserName}` : ""}`}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
-            <Select value={userId} onValueChange={setUserId}>
-              <SelectTrigger className="w-[170px]">
+    <div className="-m-4 min-h-[calc(100%+2rem)] bg-muted/50 p-4 md:p-6">
+      <div className="mx-auto max-w-[1440px] space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-2">
+          <div>
+            <h1 className="text-2xl font-medium leading-8">Tổng quan</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {`Kết quả bán hàng: ${periodLabel}${selectedUserName ? ` · ${selectedUserName}` : ""}`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <Select value={userId} onValueChange={setUserId}>
+                <SelectTrigger className="w-[176px] rounded-lg shadow-none">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả người dùng</SelectItem>
+                  {users?.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.username}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
+              <SelectTrigger className="w-[160px] rounded-lg shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Tất cả người dùng</SelectItem>
-                {users?.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>
-                    {u.username}
+                {PERIOD_PRESET_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          )}
-          <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
-            <SelectTrigger className="w-[160px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PERIOD_PRESET_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {preset === "custom" && (
-            <div className="flex items-center gap-2">
-              <DatePicker value={customFrom} onChange={setCustomFrom} className="w-[130px]" />
-              <span className="text-sm text-muted-foreground">-</span>
-              <DatePicker value={customTo} onChange={setCustomTo} className="w-[130px]" />
-            </div>
-          )}
-        </div>
-      </div>
-
-      <Card>
-        <CardContent className="grid grid-cols-2 gap-3 pt-4 sm:grid-cols-3 lg:grid-cols-5">
-          <StatTile label="Doanh thu" gradient="from-primary to-primary/75" sub={`${summary?.invoiceCount ?? 0} hóa đơn`}>
-            <MoneyValue value={rowRevenue} className="text-xl font-semibold" />
-          </StatTile>
-          <StatTile label="Đơn hủy" gradient="from-rose-500 to-rose-400" sub="đơn trong kỳ">
-            <span className="text-xl font-semibold tabular-nums tracking-tight">{summary?.cancelledCount ?? 0}</span>
-          </StatTile>
-          <StatTile label="Giá vốn" gradient="from-amber-500 to-yellow-400">
-            <MoneyValue value={rowCost} className="text-xl font-semibold" />
-          </StatTile>
-          <StatTile
-            label="Lợi nhuận"
-            gradient="from-emerald-600 to-emerald-500"
-            sub={`Biên lợi nhuận ${profitMargin.toFixed(1).replace(".", ",")}%`}
-          >
-            <MoneyValue value={rowProfit} className="text-xl font-semibold" />
-          </StatTile>
-          <StatTile
-            label="Tăng trưởng doanh thu"
-            gradient={growthPct >= 0 ? "from-violet-600 to-violet-500" : "from-slate-600 to-slate-500"}
-            sub="So với kỳ trước"
-          >
-            <span className="inline-flex items-center gap-1 text-xl font-semibold tabular-nums tracking-tight">
-              {growthPct >= 0 ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownRight className="h-5 w-5" />}
-              {Math.abs(growthPct).toFixed(2).replace(".", ",")}%
-            </span>
-          </StatTile>
-        </CardContent>
-      </Card>
-
-      {isAdmin && owedList.length > 0 && (
-        <Link to="/orders" className="block">
-          <Card className="transition-colors hover:bg-accent/40">
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <div>
-                <p className={LABEL_CLASS}>Còn phải thu</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">
-                  {formatFull(owedTotal)} <span className="text-sm font-normal text-muted-foreground">₫ · {owedList.length} hóa đơn chưa thu đủ</span>
-                </p>
+            {preset === "custom" && (
+              <div className="flex items-center gap-2">
+                <DatePicker value={customFrom} onChange={setCustomFrom} className="w-[132px]" />
+                <span className="text-sm text-muted-foreground">-</span>
+                <DatePicker value={customTo} onChange={setCustomTo} className="w-[132px]" />
               </div>
-              <div className="flex gap-2 text-sm">
+            )}
+          </div>
+        </div>
+
+        <Card className={cn(CARD_CLASS, "flex flex-col xl:flex-row")}>
+          <div className="grid grid-cols-1 content-start gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 xl:flex-[3]">
+            <Stat label="Doanh thu" sub={`${summary?.invoiceCount ?? 0} hóa đơn`}>
+              <MoneyValue value={rowRevenue} />
+            </Stat>
+            <Operator>−</Operator>
+            <Stat label="Giá vốn">
+              <MoneyValue value={rowCost} />
+            </Stat>
+            <Operator>=</Operator>
+            <Stat label="Lợi nhuận" sub={`Biên lợi nhuận ${profitMargin.toFixed(1).replace(".", ",")}%`}>
+              <MoneyValue value={rowProfit} className={rowProfit < 0 ? "text-destructive" : undefined} />
+            </Stat>
+          </div>
+          <div className="grid grid-cols-2 content-start gap-4 border-t p-5 xl:flex-[2] xl:border-l xl:border-t-0">
+            <Stat label="Đơn hủy" sub="đơn trong kỳ">
+              {summary?.cancelledCount ?? 0}
+            </Stat>
+            <Stat label="Tăng trưởng doanh thu" sub="So với kỳ trước">
+              <span className={cn("inline-flex items-center gap-1", growthPct >= 0 ? "text-success" : "text-destructive")}>
+                {growthPct >= 0 ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownRight className="h-5 w-5" />}
+                {Math.abs(growthPct).toFixed(2).replace(".", ",")}%
+              </span>
+            </Stat>
+          </div>
+        </Card>
+
+        {isAdmin && owedList.length > 0 && (
+          <Link
+            to="/orders"
+            className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Card
+              className={cn(
+                CARD_CLASS,
+                "flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-accent/40",
+              )}
+            >
+              <p className={LABEL_CLASS}>Còn phải thu</p>
+              <p className="tabular-nums">
+                <span className="text-lg font-medium">{formatFull(owedTotal)} ₫</span>
+                <span className="text-sm text-muted-foreground"> · {owedList.length} hóa đơn chưa thu đủ</span>
+              </p>
+              <div className="ml-auto flex flex-wrap items-center gap-4 text-[13px]">
                 {owedMid > 0 && (
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-800">
+                  <span className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-amber-500" />
                     {owedMid} hóa đơn quá 7 ngày
                   </span>
                 )}
                 {owedOld > 0 && (
-                  <span className="rounded-full bg-destructive/10 px-2.5 py-1 font-medium text-destructive">
+                  <span className="flex items-center gap-2 text-destructive">
+                    <span className="h-2 w-2 rounded-full bg-destructive" />
                     {owedOld} hóa đơn quá 14 ngày
                   </span>
                 )}
+                <ArrowRight className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
               </div>
-            </CardContent>
-          </Card>
-        </Link>
-      )}
+            </Card>
+          </Link>
+        )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-            <div>
-              <p className={LABEL_CLASS}>Doanh thu thuần</p>
-              <MoneyValue value={summary?.revenue ?? 0} className="mt-2 block text-3xl font-semibold" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <Card className={cn(CARD_CLASS, "lg:col-span-2")}>
+            <div className="flex flex-wrap items-start justify-between gap-4 p-5">
+              <div>
+                <p className={LABEL_CLASS}>Doanh thu thuần</p>
+                <MoneyValue value={summary?.revenue ?? 0} className={cn("mt-2 block", FIGURE_CLASS)} />
+              </div>
+              <Tabs value={chartMode} onValueChange={(v) => setChartMode(v as ChartMode)}>
+                <TabsList>
+                  {CHART_TABS.map((tab) => (
+                    <TabsTrigger key={tab.value} value={tab.value} className="text-[13px] transition-colors">
+                      {tab.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             </div>
-            <Tabs value={chartMode} onValueChange={(v) => setChartMode(v as ChartMode)}>
-              <TabsList>
-                {CHART_TABS.map((tab) => (
-                  <TabsTrigger key={tab.value} value={tab.value}>
-                    {tab.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </CardHeader>
-          <CardContent className="h-72">
-            <ColumnBars data={chartData} />
-          </CardContent>
-        </Card>
+            <div className="h-80 px-5 pb-4">
+              <ColumnBars data={chartData} />
+            </div>
+          </Card>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Hoạt động gần đây</CardTitle>
+          <Card className={cn(CARD_CLASS, "flex flex-col")}>
+            <CardHeader className="p-5 pb-3">
+              <CardTitle className={CARD_TITLE_CLASS}>Hoạt động gần đây</CardTitle>
             </CardHeader>
-            <CardContent className="max-h-[420px] space-y-4 overflow-y-auto pr-1">
-              {summary?.recentActivities.length ? (
-                summary.recentActivities.map((activity) => {
-                  const isCancelled = activity.type === "CANCELLED";
-                  const Icon = isCancelled ? RotateCcw : ReceiptText;
-                  return (
-                    <div key={`${activity.type}-${activity.id}`} className="flex items-start gap-3 text-sm">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                        <Icon className="h-4 w-4 text-muted-foreground" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="leading-snug">
-                          <span className="font-semibold text-primary">{activity.userName}</span>{" "}
-                          <span className={cn("font-medium", isCancelled ? "text-destructive" : "text-success")}>
-                            {isCancelled ? "vừa hủy đơn hàng" : "vừa bán đơn hàng"}
-                          </span>{" "}
-                          với giá trị{" "}
-                          <span className="font-semibold">{formatCurrency(activity.totalAmount)}</span>
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {activity.at ? formatRelativeTime(activity.at) : ""}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="text-sm text-muted-foreground">Chưa có hoạt động nào</p>
-              )}
-            </CardContent>
+            {/* Danh sách cao đúng bằng biểu đồ bên cạnh rồi tự cuộn. */}
+            <div className="relative h-80 lg:h-auto lg:min-h-0 lg:flex-1">
+              <div className="scrollbar-thin absolute inset-0 overflow-y-auto px-5 pb-2">
+                {summary?.recentActivities.length ? (
+                  <ul className="divide-y">
+                    {summary.recentActivities.map((activity) => {
+                      const isCancelled = activity.type === "CANCELLED";
+                      return (
+                        <li key={`${activity.type}-${activity.id}`} className="py-3">
+                          <p className="text-sm leading-5">
+                            <span className="font-medium">{activity.userName}</span>{" "}
+                            <span className={isCancelled ? "text-destructive" : "text-muted-foreground"}>
+                              {isCancelled ? "vừa hủy đơn hàng" : "vừa bán đơn hàng"}
+                            </span>
+                          </p>
+                          <div className="mt-1 flex items-baseline justify-between gap-3">
+                            <span className="text-xs text-muted-foreground">
+                              {activity.at ? formatRelativeTime(activity.at) : ""}
+                            </span>
+                            <span className="shrink-0 text-sm font-medium tabular-nums">
+                              {formatCurrency(activity.totalAmount)}
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Chưa có hoạt động nào</p>
+                )}
+              </div>
+            </div>
           </Card>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {isAdmin && (
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-2 space-y-0">
-              <CardTitle>Doanh thu theo chi nhánh</CardTitle>
-              <PeriodSelect period={branchPeriod} />
-            </CardHeader>
-            <CardContent className="flex h-64 items-center gap-6">
-              {branchComparison?.length ? (
-                <>
-                  <div className="relative h-full flex-1">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={branchComparison}
-                          dataKey="revenue"
-                          nameKey="branchName"
-                          innerRadius="64%"
-                          outerRadius="92%"
-                          paddingAngle={2}
-                          stroke="none"
-                        >
-                          {branchComparison.map((entry, i) => (
-                            <Cell key={entry.branchId} fill={BRANCH_COLORS[i % BRANCH_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip content={<ChartTooltip />} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-xs text-muted-foreground">Tổng</span>
-                      <MoneyValue value={branchTotal} className="text-base font-semibold" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {isAdmin && (
+            <Card className={CARD_CLASS}>
+              <CardHeader className={CARD_HEADER_CLASS}>
+                <CardTitle className={CARD_TITLE_CLASS}>Doanh thu theo chi nhánh</CardTitle>
+                <PeriodSelect period={branchPeriod} />
+              </CardHeader>
+              <CardContent className="px-5 pb-5">
+                {branchComparison?.length ? (
+                  <>
+                    <p className={LABEL_CLASS}>Tổng</p>
+                    <MoneyValue value={branchTotal} className="mt-1 block text-xl font-medium" />
+                    <div className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded bg-muted">
+                      {branchComparison.map((b, i) =>
+                        b.revenue > 0 ? (
+                          <div
+                            key={b.branchId}
+                            title={`${b.branchName}: ${formatFull(b.revenue)} ₫`}
+                            className="min-w-[2px] basis-0"
+                            style={{ flexGrow: b.revenue, backgroundColor: BRANCH_COLORS[i % BRANCH_COLORS.length] }}
+                          />
+                        ) : null,
+                      )}
                     </div>
-                  </div>
-                  <div className="min-w-[150px] space-y-3 text-sm">
-                    {branchComparison.map((b, i) => (
-                      <div key={b.branchId} className="flex items-center gap-2.5">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: BRANCH_COLORS[i % BRANCH_COLORS.length] }}
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium leading-tight">{b.branchName}</p>
-                          <p className="text-xs tabular-nums text-muted-foreground">{formatCompact(b.revenue)}</p>
-                        </div>
-                        <span className="ml-auto shrink-0 font-semibold tabular-nums">
-                          {branchTotal > 0 ? Math.round((b.revenue / branchTotal) * 100) : 0}%
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </>
+                    <ul className="mt-3 divide-y text-sm">
+                      {branchComparison.map((b, i) => (
+                        <li
+                          key={b.branchId}
+                          title={`${b.branchName}: ${formatFull(b.revenue)} ₫`}
+                          className="flex items-center gap-2 py-2.5"
+                        >
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: BRANCH_COLORS[i % BRANCH_COLORS.length] }}
+                          />
+                          <span className="min-w-0 flex-1 truncate">{b.branchName}</span>
+                          <span className="shrink-0 tabular-nums text-muted-foreground">{formatCompact(b.revenue)}</span>
+                          <span className="w-12 shrink-0 text-right font-medium tabular-nums">
+                            {branchTotal > 0 ? Math.round((b.revenue / branchTotal) * 100) : 0}%
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          <Card className={CARD_CLASS}>
+            <CardHeader className={CARD_HEADER_CLASS}>
+              <CardTitle className={CARD_TITLE_CLASS}>Top nhân viên bán tốt</CardTitle>
+              <PeriodSelect period={sellerPeriod} />
+            </CardHeader>
+            <CardContent className="px-5 pb-4">
+              {sellerData.length ? (
+                <RankedBars items={sellerData} formatLabel={formatCompact} formatTooltip={formatFull} />
               ) : (
                 <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
               )}
             </CardContent>
           </Card>
-        )}
+        </div>
 
-        <Card>
-          <CardHeader className="flex-row items-start justify-between gap-2 space-y-0">
-            <CardTitle>Top nhân viên bán tốt</CardTitle>
-            <PeriodSelect period={sellerPeriod} />
-          </CardHeader>
-          <CardContent>
-            {sellerData.length ? (
-              <RankedBars items={sellerData} formatLabel={formatCompact} formatTooltip={formatFull} />
-            ) : (
-              <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card className={CARD_CLASS}>
+            <CardHeader className={CARD_HEADER_CLASS}>
+              <CardTitle className={cn(CARD_TITLE_CLASS, "shrink-0 whitespace-nowrap")}>Top 10 hàng bán chạy</CardTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select value={productMetric} onValueChange={(v) => setProductMetric(v as "revenue" | "quantity")}>
+                  <SelectTrigger className="h-8 w-[188px] shrink-0 whitespace-nowrap rounded-lg text-[13px] text-muted-foreground shadow-none">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="revenue">Theo doanh thu thuần</SelectItem>
+                    <SelectItem value="quantity">Theo số lượng</SelectItem>
+                  </SelectContent>
+                </Select>
+                <PeriodSelect period={productsPeriod} />
+              </div>
+            </CardHeader>
+            <CardContent className="px-5 pb-4">
+              {topProductsData.length ? (
+                <RankedBars
+                  items={topProductsData}
+                  formatLabel={productMetric === "quantity" ? String : formatCompact}
+                  formatTooltip={productMetric === "quantity" ? String : formatFull}
+                />
+              ) : (
+                <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
+              )}
+            </CardContent>
+          </Card>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0">
-            <CardTitle className="shrink-0 whitespace-nowrap">Top 10 hàng bán chạy</CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={productMetric} onValueChange={(v) => setProductMetric(v as "revenue" | "quantity")}>
-                <SelectTrigger className="h-8 w-[185px] shrink-0 whitespace-nowrap text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="revenue">Theo doanh thu thuần</SelectItem>
-                  <SelectItem value="quantity">Theo số lượng</SelectItem>
-                </SelectContent>
-              </Select>
-              <PeriodSelect period={productsPeriod} />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {topProductsData.length ? (
-              <RankedBars
-                items={topProductsData}
-                formatLabel={productMetric === "quantity" ? String : formatCompact}
-                formatTooltip={productMetric === "quantity" ? String : formatFull}
-              />
-            ) : (
-              <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex-row items-start justify-between gap-2 space-y-0">
-            <CardTitle>Top 10 khách mua nhiều nhất</CardTitle>
-            <PeriodSelect period={customersPeriod} />
-          </CardHeader>
-          <CardContent>
-            {topCustomersData.length ? (
-              <RankedBars items={topCustomersData} formatLabel={formatCompact} formatTooltip={formatFull} />
-            ) : (
-              <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
-            )}
-          </CardContent>
-        </Card>
+          <Card className={CARD_CLASS}>
+            <CardHeader className={CARD_HEADER_CLASS}>
+              <CardTitle className={CARD_TITLE_CLASS}>Top 10 khách mua nhiều nhất</CardTitle>
+              <PeriodSelect period={customersPeriod} />
+            </CardHeader>
+            <CardContent className="px-5 pb-4">
+              {topCustomersData.length ? (
+                <RankedBars items={topCustomersData} formatLabel={formatCompact} formatTooltip={formatFull} />
+              ) : (
+                <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
