@@ -1,6 +1,6 @@
 // BẢN DEMO ý tưởng cho trang Tổng quan (/dashboard-demo). Không thay thế trang đang dùng.
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { DatePicker } from "@/components/shared/date-picker";
 import { Card } from "@/components/ui/card";
@@ -64,54 +64,64 @@ function fillGaps(data: { period: string; revenue: number }[], from: Date, to: D
   return out;
 }
 
-// Một số hạng của phép tính tiền; trên điện thoại thành từng dòng như sổ thu chi.
-function Term({
-  sign,
+// Một chỉ số lớn, luôn đi kèm mức tăng giảm so với kỳ liền trước.
+function Kpi({
   label,
   value,
+  current,
+  previous,
+  format,
   note,
-  strong,
   negative,
 }: {
-  sign?: string;
   label: string;
   value: string;
-  note?: React.ReactNode;
-  strong?: boolean;
+  current: number | undefined;
+  previous: number | undefined;
+  format: (n: number) => string;
+  note?: string;
   negative?: boolean;
 }) {
+  const ready = current !== undefined && previous !== undefined;
+  let change: { up: boolean; text: string } | null = null;
+  if (ready && previous > 0) {
+    const ratio = current / previous;
+    const up = current >= previous;
+    const percent = Math.abs((ratio - 1) * 100).toFixed(1).replace(".", ",");
+    change = {
+      up,
+      // Tăng quá lớn thì "gấp 7,9 lần" dễ hiểu hơn "+689,7%".
+      text: ratio >= 3 ? `gấp ${ratio.toFixed(1).replace(".", ",")} lần` : `${up ? "+" : "−"}${percent}%`,
+    };
+  }
+  const Arrow = change?.up ? ArrowUpRight : ArrowDownRight;
   return (
-    <>
-      {sign && <span className="hidden pt-7 text-xl leading-9 text-muted-foreground xl:block">{sign}</span>}
-      <div className="min-w-0">
-        <div className="flex items-baseline justify-between gap-3 xl:block">
-          <p className={MUTED}>
-            {sign && <span className="mr-1 xl:hidden">{sign}</span>}
-            {label}
-          </p>
-          <p
+    <Card className="min-w-0 rounded-xl p-5 shadow-none lg:p-4 xl:p-5">
+      <p className={MUTED}>{label}</p>
+      <p
+        className={cn(
+          "mt-2 text-2xl font-medium leading-9 tabular-nums lg:text-xl xl:text-2xl 2xl:text-[30px]",
+          negative && "text-destructive",
+        )}
+      >
+        {value}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground">
+        {change && (
+          <span
             className={cn(
-              "text-2xl font-medium leading-9 tabular-nums xl:mt-2 2xl:text-[32px]",
-              strong && "text-primary",
-              negative && "text-destructive",
+              "inline-flex items-center gap-0.5 rounded-md px-1.5 font-medium tabular-nums",
+              change.up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
             )}
           >
-            {value}
-          </p>
-        </div>
-        {note && <p className="text-xs leading-4 text-muted-foreground">{note}</p>}
+            <Arrow className="h-3 w-3" />
+            {change.text}
+          </span>
+        )}
+        <span>{!ready ? "…" : previous === 0 ? "Kỳ trước chưa có" : `kỳ trước ${format(previous)}`}</span>
+        {note && <span>· {note}</span>}
       </div>
-    </>
-  );
-}
-
-function Figure({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
-  return (
-    <div className="min-w-0">
-      <p className={MUTED}>{label}</p>
-      <p className="mt-1 text-base font-medium leading-6 tabular-nums">{value}</p>
-      {note && <p className="text-xs leading-4 text-muted-foreground">{note}</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -169,6 +179,8 @@ export function DashboardDemoPage() {
   const { data: previous } = useDashboardSummary({ branchId, from: prevFrom, to: prevTo });
   const { data: profit } = useProfitReport({ branchId, from, to });
   const { data: cash } = useCashFlowReport({ branchId, from, to });
+  const { data: previousProfit } = useProfitReport({ branchId, from: prevFrom, to: prevTo });
+  const { data: previousCash } = useCashFlowReport({ branchId, from: prevFrom, to: prevTo });
   const { data: series } = useRevenueReport({ branchId, from, to, groupBy });
   const { data: branches } = useBranchComparisonReport({ from, to });
   const { data: previousBranches } = useBranchComparisonReport({ from: prevFrom, to: prevTo });
@@ -192,8 +204,16 @@ export function DashboardDemoPage() {
   const spent = cash?.expenses ?? 0;
   const left = revenue - cost - spent;
   const loaded = summary && profit && cash;
-  const before = previous?.revenue ?? 0;
-  const delta = revenue - before;
+  const previousLeft =
+    previous && previousProfit && previousCash
+      ? previous.revenue - previousProfit.cost - previousCash.expenses
+      : undefined;
+  const received = (cash?.cash ?? 0) + (cash?.transfer ?? 0) + (cash?.card ?? 0);
+  const split = [
+    { label: "Giá vốn", value: cost, color: "hsl(var(--muted-foreground) / 0.45)" },
+    { label: "Chi tiêu", value: spent, color: "#eda100" },
+    { label: "Lợi nhuận", value: left, color: "hsl(var(--primary))" },
+  ];
 
   const owed = (partial ?? []).map((inv) => ({
     amount: inv.totalAmount - inv.depositAmount - inv.payments.reduce((s, p) => s + p.amount, 0),
@@ -248,52 +268,100 @@ export function DashboardDemoPage() {
           </div>
         </div>
 
-        <Card className="rounded-xl shadow-none">
-          <div className="grid grid-cols-1 content-start gap-3 p-5 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
-            <Term
-              label="Doanh thu"
-              value={show(summary, money(revenue))}
-              note={
-                !previous || !summary ? null : before === 0 ? (
-                  "Kỳ trước chưa có doanh thu"
-                ) : (
-                  <span title={`Kỳ trước ${formatRange(previousStart, previousEnd)}: ${money(before)}`}>
-                    <span className={delta >= 0 ? "text-success" : "text-destructive"}>
-                      {delta >= 0 ? "Hơn" : "Kém"} {formatCompact(Math.abs(delta))}
-                    </span>{" "}
-                    so với kỳ trước ({formatCompact(before)})
-                  </span>
-                )
-              }
-            />
-            <Term sign="−" label="Giá vốn" value={show(profit, money(cost))} />
-            <Term sign="−" label="Chi tiêu" value={show(cash, money(spent))} />
-            <Term
-              sign="="
-              label="Còn lại"
-              value={show(loaded, money(left))}
-              strong={left >= 0}
-              negative={left < 0}
-              note={loaded && revenue > 0 ? `${Math.round((left / revenue) * 100)}% doanh thu` : undefined}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4 border-t p-5 sm:grid-cols-3 lg:grid-cols-6">
-            <Figure
-              label="Thu tiền mặt"
-              value={show(cash, money(cash?.cash ?? 0))}
-              note={cash?.refunded ? `Đã hoàn cọc ${formatCompact(cash.refunded)}` : undefined}
-            />
-            <Figure
-              label="Thu chuyển khoản"
-              value={show(cash, money(cash?.transfer ?? 0))}
-              note={cash?.card ? `Quẹt thẻ ${formatCompact(cash.card)}` : undefined}
-            />
-            <Figure label="Chờ xác nhận" value={show(cash, money(cash?.pending ?? 0))} />
-            <Figure label="Số đơn" value={show(summary, String(count))} />
-            <Figure label="Trung bình mỗi đơn" value={show(summary, money(count ? revenue / count : 0))} />
-            <Figure label="Đơn hủy" value={show(summary, String(summary?.cancelledCount ?? 0))} />
-          </div>
-        </Card>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Kpi
+            label="Doanh thu"
+            value={show(summary, money(revenue))}
+            current={summary?.revenue}
+            previous={previous?.revenue}
+            format={formatCompact}
+          />
+          <Kpi
+            label="Lợi nhuận"
+            value={show(loaded, money(left))}
+            negative={left < 0}
+            current={loaded ? left : undefined}
+            previous={previousLeft}
+            format={formatCompact}
+          />
+          <Kpi
+            label="Số đơn"
+            value={show(summary, String(count))}
+            current={summary?.invoiceCount}
+            previous={previous?.invoiceCount}
+            format={String}
+            note={summary?.cancelledCount ? `${summary.cancelledCount} đơn hủy` : undefined}
+          />
+          <Kpi
+            label="Trung bình mỗi đơn"
+            value={show(summary, money(count ? revenue / count : 0))}
+            current={summary ? (count ? revenue / count : 0) : undefined}
+            previous={
+              previous ? (previous.invoiceCount ? previous.revenue / previous.invoiceCount : 0) : undefined
+            }
+            format={formatCompact}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <Card className={cn(CARD, "flex flex-col lg:col-span-8")}>
+            <h2 className={TITLE}>Doanh thu đi đâu</h2>
+            <div className="flex flex-1 flex-col justify-center">
+              <div className="mt-4 flex h-4 gap-0.5 overflow-hidden rounded bg-muted">
+                {loaded &&
+                  split.map((part) =>
+                    part.value > 0 ? (
+                      <div
+                        key={part.label}
+                        title={`${part.label}: ${money(part.value)}`}
+                        className="min-w-[2px] basis-0"
+                        style={{ flexGrow: part.value, backgroundColor: part.color }}
+                      />
+                    ) : null,
+                  )}
+              </div>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {split.map((part) => (
+                  <div key={part.label} className="min-w-0">
+                    <p className={cn("flex items-center gap-2", MUTED)}>
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: part.color }} />
+                      {part.label}
+                      {loaded && revenue > 0 && (
+                        <span className="tabular-nums">
+                          {part.value > 0 && part.value / revenue < 0.01 ? "<1" : Math.round((part.value / revenue) * 100)}%
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-1 text-base font-medium leading-6 tabular-nums">
+                      {show(loaded, money(part.value))}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+
+          <Card className={cn(CARD, "lg:col-span-4")}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className={TITLE}>Tiền đã thu</h2>
+              <span className="text-lg font-medium tabular-nums">{show(cash, money(received))}</span>
+            </div>
+            <dl className="mt-2 divide-y text-sm">
+              {[
+                { label: "Tiền mặt", value: cash?.cash },
+                { label: "Chuyển khoản", value: cash?.transfer },
+                ...(cash?.card ? [{ label: "Quẹt thẻ", value: cash.card }] : []),
+                { label: "Chờ xác nhận, chưa cộng", value: cash?.pending },
+              ].map((row) => (
+                <div key={row.label} className="flex items-baseline justify-between gap-3 py-2">
+                  <dt className="text-muted-foreground">{row.label}</dt>
+                  <dd className="font-medium tabular-nums">{show(cash, money(row.value ?? 0))}</dd>
+                </div>
+              ))}
+            </dl>
+            {!!cash?.refunded && <p className="text-xs text-muted-foreground">Đã hoàn cọc {money(cash.refunded)}</p>}
+          </Card>
+        </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <Card className={cn(CARD, "xl:col-span-8")}>
