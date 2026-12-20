@@ -1,6 +1,6 @@
 // BẢN DEMO ý tưởng cho trang Tổng quan (/dashboard-demo). Không thay thế trang đang dùng.
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight, ReceiptText } from "lucide-react";
 import { Link } from "react-router-dom";
 import { DatePicker } from "@/components/shared/date-picker";
 import { Card } from "@/components/ui/card";
@@ -9,7 +9,6 @@ import { useReportBranchId } from "@/hooks/use-report-branch-id";
 import {
   useBranchComparisonReport,
   useTrendReport,
-  useCategoryPerformanceReport,
   useDashboardSummary,
   useProfitReport,
   useSalesStaffPerformanceReport,
@@ -20,7 +19,7 @@ import { usePreorders } from "@/features/preorders/hooks";
 import { useStock } from "@/features/inventory/hooks";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getComparison, monthKey, monthName, recentMonths, type DemoPreset } from "./dashboard-demo-period";
-import { cn } from "@/lib/utils";
+import { cn, formatRelativeTime } from "@/lib/utils";
 import { TrendChart } from "./dashboard-demo-chart";
 import { MoneyValue, formatCompact, formatFull } from "./dashboard-widgets";
 import type { TrendPoint } from "@/features/reports/api";
@@ -230,7 +229,6 @@ export function DashboardDemoPage() {
   const { data: previousTrend } = useTrendReport({ branchId, from: prevFrom, to: prevTo, groupBy });
   const { data: branches } = useBranchComparisonReport({ from, to });
   const { data: previousBranches } = useBranchComparisonReport({ from: prevFrom, to: prevTo });
-  const { data: categories } = useCategoryPerformanceReport({ branchId, from, to });
   const { data: products } = useTopProductsReport({ branchId, from, to, limit: 5, sortBy: "quantity" });
   const { data: sellers } = useSalesStaffPerformanceReport({
     branchId,
@@ -285,7 +283,6 @@ export function DashboardDemoPage() {
   });
   const metricName = { revenue: "Doanh thu", profit: "Lợi nhuận", orders: "Số đơn", average: "Trung bình mỗi đơn" }[metric];
   const metricFormat = metric === "orders" ? (n: number) => `${formatFull(n)} đơn` : money;
-  const categoryTotal = (categories ?? []).reduce((s, c) => s + c.revenue, 0);
   const branchRows = [...(branches ?? [])].sort((a, b) => a.branchName.localeCompare(b.branchName, "vi"));
   const branchTotal = branchRows.reduce((s, b) => s + b.revenue, 0);
   const soldBy = (sellers?.data ?? []).filter((s) => s.revenue > 0);
@@ -524,29 +521,25 @@ export function DashboardDemoPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className={CARD}>
-            <CardHead title="Bán được gì" meta="Theo doanh thu" />
-            <ul className="mt-4 space-y-4">
-              {(categories ?? []).map((c) => {
-                const share = categoryTotal > 0 ? (c.revenue / categoryTotal) * 100 : 0;
-                return (
-                  <li key={c.categoryId} title={`${c.quantity} món`}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                      <span className="shrink-0 tabular-nums text-muted-foreground">{formatCompact(c.revenue)}</span>
-                      <span className="w-10 shrink-0 text-right font-medium tabular-nums">{Math.round(share)}%</span>
-                    </div>
-                    <div className="mt-2 h-1 rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-              {!categories?.length && <li className={MUTED}>{categories ? "Chưa có dữ liệu" : "Đang tải…"}</li>}
-            </ul>
+            <CardHead title="Top sản phẩm" meta="Số lượng bán" />
+            <ol className="mt-2 divide-y">
+              {(products ?? []).map((p, i) => (
+                <li key={p.productId} className="flex items-center gap-3 py-3 text-sm">
+                  <span className="w-4 shrink-0 tabular-nums text-muted-foreground">{i + 1}</span>
+                  <span className="min-w-0 flex-1 leading-5">{p.name}</span>
+                  <span
+                    className={cn("shrink-0 font-medium tabular-nums", p.quantity === topProduct && "text-primary")}
+                  >
+                    {p.quantity}
+                  </span>
+                </li>
+              ))}
+              {!products?.length && <li className={cn("py-3", MUTED)}>{products ? "Chưa có dữ liệu" : "Đang tải…"}</li>}
+            </ol>
           </Card>
 
           <Card className={CARD}>
-            <CardHead title="Người bán" meta="Từ 01/10/2026" />
+            <CardHead title="Top nhân viên" meta="Từ 01/10/2026" />
             <ul className="mt-4 space-y-4">
               {soldBy.map((s) => (
                 <li key={s.sellerId} className="flex items-center gap-3">
@@ -578,24 +571,44 @@ export function DashboardDemoPage() {
             )}
           </Card>
 
-          <Card className={CARD}>
-            <CardHead title="5 món bán nhiều nhất" meta="Số lượng" />
-            <ol className="mt-2 divide-y">
-              {(products ?? []).map((p, i) => (
-                <li key={p.productId} className="flex items-center gap-3 py-3 text-sm">
-                  <span className="w-4 shrink-0 tabular-nums text-muted-foreground">{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate" title={p.name}>
-                    {p.name}
-                  </span>
-                  <span
-                    className={cn("shrink-0 font-medium tabular-nums", p.quantity === topProduct && "text-primary")}
-                  >
-                    {p.quantity}
-                  </span>
-                </li>
-              ))}
-              {!products?.length && <li className={cn("py-3", MUTED)}>{products ? "Chưa có dữ liệu" : "Đang tải…"}</li>}
-            </ol>
+          <Card className="flex flex-col overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+            <div className="px-5 pb-2 pt-5">
+              <CardHead title="Hoạt động gần đây" />
+            </div>
+            <div className="relative h-80 lg:h-auto lg:min-h-80 lg:flex-1">
+              <div className="scrollbar-thin absolute inset-0 overflow-y-auto px-5 pb-2" tabIndex={0}>
+                <ul className="divide-y">
+                  {(summary?.recentActivities ?? []).map((activity) => {
+                    const isCancelled = activity.type === "CANCELLED";
+                    return (
+                      <li key={`${activity.type}-${activity.id}`} className="flex gap-3 py-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                          <ReceiptText className="h-4 w-4" strokeWidth={1.5} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm leading-5">
+                            <span className="font-medium text-primary">{activity.userName}</span>{" "}
+                            <span className={isCancelled ? "text-destructive" : "text-[hsl(142_72%_27%)]"}>
+                              {isCancelled ? "vừa hủy đơn hàng" : "vừa bán đơn hàng"}
+                            </span>{" "}
+                            với giá trị{" "}
+                            <span className="whitespace-nowrap font-medium tabular-nums">
+                              {money(activity.totalAmount)}
+                            </span>
+                          </p>
+                          <p className="text-xs leading-5 text-muted-foreground">
+                            {activity.at ? formatRelativeTime(activity.at) : ""}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                  {!summary?.recentActivities.length && (
+                    <li className={cn("py-3", MUTED)}>{summary ? "Chưa có hoạt động" : "Đang tải…"}</li>
+                  )}
+                </ul>
+              </div>
+            </div>
           </Card>
         </div>
       </div>
