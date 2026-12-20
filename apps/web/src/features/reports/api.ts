@@ -137,18 +137,17 @@ export async function fetchSalesStaffPerformance(params: ReportRange) {
   return data;
 }
 
-export interface CashFlow {
-  cash: number;
-  transfer: number;
-  card: number;
-  pending: number;
-  refunded: number;
+export interface TrendPoint {
+  period: string;
+  revenue: number;
+  orders: number;
+  cost: number;
   expenses: number;
 }
 
-export async function fetchCashFlow(params: ReportRange) {
-  const { data } = await apiClient.get<CashFlow>("/reports/cash-flow", { params });
-  return data;
+export async function fetchTrend(params: ReportRange & { groupBy: "hour" | "day" | "month" }) {
+  const { data } = await apiClient.get<{ data: TrendPoint[] }>("/reports/trend", { params });
+  return data.data;
 }
 
 export interface ProductAnalysis {

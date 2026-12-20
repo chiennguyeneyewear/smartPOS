@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/utils";
 
 const PRIMARY = "hsl(var(--primary))";
@@ -71,20 +71,14 @@ function buildTicks(max: number) {
 const TICK = { fontSize: 12, fill: "hsl(var(--muted-foreground))" };
 
 // Vertical columns over time on a quiet horizontal grid.
-export function ColumnBars({
-  data,
-  showValues,
-}: {
-  data: { period: string; revenue: number }[];
-  showValues?: boolean;
-}) {
+export function ColumnBars({ data }: { data: { period: string; revenue: number }[] }) {
   const { ticks, top } = buildTicks(Math.max(0, ...data.map((d) => d.revenue)));
   const sameMonth =
     data.length > 0 && data[0]!.period.slice(0, 7) === data[data.length - 1]!.period.slice(0, 7);
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: showValues ? 20 : 8, right: 0, bottom: 0, left: 0 }} barCategoryGap="30%">
-        {!showValues && <CartesianGrid vertical={false} stroke={GRID_COLOR} strokeOpacity={0.6} />}
+      <BarChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} barCategoryGap="30%">
+        <CartesianGrid vertical={false} stroke={GRID_COLOR} strokeOpacity={0.6} />
         <XAxis
           dataKey="period"
           tick={TICK}
@@ -96,7 +90,6 @@ export function ColumnBars({
           tickFormatter={(v: string) => formatPeriodTick(v, sameMonth)}
         />
         <YAxis
-          hide={showValues}
           tick={TICK}
           tickLine={false}
           axisLine={false}
@@ -107,17 +100,7 @@ export function ColumnBars({
           tickFormatter={formatCompact}
         />
         <Tooltip cursor={{ fill: "hsl(var(--muted))" }} content={<ChartTooltip />} />
-        <Bar dataKey="revenue" maxBarSize={32} radius={[2, 2, 0, 0]} fill={PRIMARY}>
-          {showValues && (
-            <LabelList
-              dataKey="revenue"
-              position="top"
-              fill={TICK.fill}
-              fontSize={11}
-              formatter={(v: number) => (v > 0 ? formatCompact(v).replace(" ", "\u00a0") : "")}
-            />
-          )}
-        </Bar>
+        <Bar dataKey="revenue" maxBarSize={32} radius={[2, 2, 0, 0]} fill={PRIMARY} />
       </BarChart>
     </ResponsiveContainer>
   );

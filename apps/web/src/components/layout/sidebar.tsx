@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -40,6 +40,8 @@ export function Sidebar() {
   const menuAccess = useAuthStore((s) => s.user?.menuAccess) ?? [];
   const items = NAV_ITEMS.filter((item) => menuAccess.includes(item.menuKey));
 
+  const { pathname } = useLocation();
+
   return (
     <aside className="flex h-full w-56 shrink-0 flex-col border-r bg-card">
       <div className="flex h-14 items-center gap-2 border-b px-4">
@@ -52,7 +54,13 @@ export function Sidebar() {
         {items.map((item) => {
           const Icon = item.icon;
           return (
-            <NavLink key={item.to} to={item.to} className={linkClass}>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                linkClass({ isActive: isActive || (item.to === "/dashboard" && pathname === "/dashboard-demo") })
+              }
+            >
               <Icon className="h-4 w-4" />
               {item.label}
             </NavLink>

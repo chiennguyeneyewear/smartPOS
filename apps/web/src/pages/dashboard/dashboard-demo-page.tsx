@@ -8,11 +8,10 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useReportBranchId } from "@/hooks/use-report-branch-id";
 import {
   useBranchComparisonReport,
-  useCashFlowReport,
+  useTrendReport,
   useCategoryPerformanceReport,
   useDashboardSummary,
   useProfitReport,
-  useRevenueReport,
   useSalesStaffPerformanceReport,
   useTopProductsReport,
 } from "@/features/reports/hooks";
@@ -21,7 +20,9 @@ import { usePreorders } from "@/features/preorders/hooks";
 import { useStock } from "@/features/inventory/hooks";
 import { getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
 import { cn } from "@/lib/utils";
-import { ColumnBars, RankedBars, formatCompact, formatFull } from "./dashboard-widgets";
+import { TrendChart } from "./dashboard-demo-chart";
+import { MoneyValue, formatCompact, formatFull } from "./dashboard-widgets";
+import type { TrendPoint } from "@/features/reports/api";
 
 const PERIODS: { value: PeriodPreset; label: string }[] = [
   { value: "today", label: "Hôm nay" },
@@ -35,7 +36,10 @@ const PERIODS: { value: PeriodPreset; label: string }[] = [
 
 const SELLER_SINCE_ISO = new Date("2026-10-01T00:00:00+07:00").toISOString();
 const DAY_MS = 86_400_000;
-const CARD = "rounded-xl p-5 shadow-none";
+const CARD = "rounded-xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]";
+// Mỗi cơ sở giữ một màu cố định để nhận ra ngay ở bất cứ đâu trên trang.
+const BRANCH_COLORS = ["hsl(var(--primary))", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7", "#e87ba4"];
+type Metric = "revenue" | "profit" | "orders" | "average";
 const TITLE = "text-[15px] font-medium leading-5";
 const MUTED = "text-[13px] leading-5 text-muted-foreground";
 
@@ -49,38 +53,56 @@ function formatRange(from: Date, to: Date) {
   return a === b ? a : `${a} – ${b}`;
 }
 
-// Trục thời gian liền mạch: ngày (hoặc tháng) không bán vẫn có cột 0, để không bị hiểu nhầm.
-function fillGaps(data: { period: string; revenue: number }[], from: Date, to: Date, groupBy: "day" | "month") {
-  const found = new Map(data.map((d) => [d.period, d.revenue]));
-  const out: { period: string; revenue: number }[] = [];
+// Trục thời gian liền mạch: ngày (hoặc giờ, tháng) không bán vẫn có điểm 0, để không bị hiểu nhầm.
+function timeline(data: TrendPoint[], from: Date, to: Date, groupBy: "hour" | "day" | "month") {
+  const found = new Map(data.map((d) => [d.period, d]));
+  const empty = { revenue: 0, orders: 0, cost: 0, expenses: 0 };
+  if (groupBy === "hour") {
+    return Array.from({ length: 24 }, (_, h) => ({
+      label: `${h}h`,
+      ...(found.get(`${pad(h)}:00`) ?? empty),
+    }));
+  }
+  const out: (typeof empty & { label: string })[] = [];
   const cursor = new Date(from.getFullYear(), from.getMonth(), groupBy === "month" ? 1 : from.getDate());
   while (cursor <= to) {
     const month = `${cursor.getFullYear()}-${pad(cursor.getMonth() + 1)}`;
+    const label =
+      groupBy === "month"
+        ? `Th ${cursor.getMonth() + 1}/${String(cursor.getFullYear()).slice(2)}`
+        : `${pad(cursor.getDate())}/${pad(cursor.getMonth() + 1)}`;
     const key = groupBy === "month" ? month : `${month}-${pad(cursor.getDate())}`;
-    out.push({ period: key, revenue: found.get(key) ?? 0 });
+    out.push({ ...(found.get(key) ?? empty), label });
     if (groupBy === "month") cursor.setMonth(cursor.getMonth() + 1);
     else cursor.setDate(cursor.getDate() + 1);
   }
   return out;
 }
 
-// Một chỉ số lớn, luôn đi kèm mức tăng giảm so với kỳ liền trước.
+function pick(metric: Metric, b: { revenue: number; orders: number; cost: number; expenses: number }) {
+  if (metric === "revenue") return b.revenue;
+  if (metric === "orders") return b.orders;
+  if (metric === "profit") return b.revenue - b.cost - b.expenses;
+  return b.orders ? b.revenue / b.orders : null;
+}
+
+// Một chỉ số: bấm vào để xem diễn biến của nó ở biểu đồ bên dưới.
 function Kpi({
   label,
   value,
   current,
   previous,
   format,
-  note,
-  negative,
+  active,
+  onSelect,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   current: number | undefined;
   previous: number | undefined;
   format: (n: number) => string;
-  note?: string;
-  negative?: boolean;
+  active: boolean;
+  onSelect: () => void;
 }) {
   const ready = current !== undefined && previous !== undefined;
   let change: { up: boolean; text: string } | null = null;
@@ -88,40 +110,50 @@ function Kpi({
     const ratio = current / previous;
     const up = current >= previous;
     const percent = Math.abs((ratio - 1) * 100).toFixed(1).replace(".", ",");
-    change = {
-      up,
-      // Tăng quá lớn thì "gấp 7,9 lần" dễ hiểu hơn "+689,7%".
-      text: ratio >= 3 ? `gấp ${ratio.toFixed(1).replace(".", ",")} lần` : `${up ? "+" : "−"}${percent}%`,
-    };
+    // Tăng quá lớn thì "gấp 7,9 lần" dễ hiểu hơn "+689,7%".
+    change = { up, text: ratio >= 3 ? `gấp ${ratio.toFixed(1).replace(".", ",")} lần` : `${up ? "+" : "−"}${percent}%` };
   }
   const Arrow = change?.up ? ArrowUpRight : ArrowDownRight;
   return (
-    <Card className="min-w-0 rounded-xl p-5 shadow-none lg:p-4 xl:p-5">
-      <p className={MUTED}>{label}</p>
-      <p
-        className={cn(
-          "mt-2 text-2xl font-medium leading-9 tabular-nums lg:text-xl xl:text-2xl 2xl:text-[30px]",
-          negative && "text-destructive",
-        )}
-      >
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onSelect}
+      className={cn(
+        "relative min-w-0 p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:p-5",
+        "bg-card",
+        !active && "hover:bg-muted",
+      )}
+    >
+      {active && <span className="absolute inset-x-0 top-0 h-0.5 bg-primary" />}
+      <span className={cn("block", MUTED, active && "font-medium text-foreground")}>{label}</span>
+      <span className="mt-2 block text-lg font-medium leading-9 tabular-nums tracking-tight sm:text-2xl lg:text-xl xl:text-[28px]">
         {value}
-      </p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground">
+      </span>
+      <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs leading-5 text-muted-foreground">
         {change && (
           <span
             className={cn(
-              "inline-flex items-center gap-0.5 rounded-md px-1.5 font-medium tabular-nums",
-              change.up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
+              "inline-flex items-center gap-0.5 font-medium tabular-nums",
+              change.up ? "text-success" : "text-destructive",
             )}
           >
-            <Arrow className="h-3 w-3" />
+            <Arrow className="h-3.5 w-3.5" />
             {change.text}
           </span>
         )}
         <span>{!ready ? "…" : previous === 0 ? "Kỳ trước chưa có" : `kỳ trước ${format(previous)}`}</span>
-        {note && <span>· {note}</span>}
-      </div>
-    </Card>
+      </span>
+    </button>
+  );
+}
+
+function CardHead({ title, meta }: { title: string; meta?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className={TITLE}>{title}</h2>
+      {meta && <span className="shrink-0 text-xs text-muted-foreground">{meta}</span>}
+    </div>
   );
 }
 
@@ -162,6 +194,7 @@ export function DashboardDemoPage() {
   const branchId = useReportBranchId();
   const firstBranchId = useAuthStore((s) => s.user?.branches[0]?.id ?? "");
   const [preset, setPreset] = useState<PeriodPreset>("this_year");
+  const [metric, setMetric] = useState<Metric>("revenue");
   const [customFrom, setCustomFrom] = useState(() => inputDate(new Date()));
   const [customTo, setCustomTo] = useState(() => inputDate(new Date()));
 
@@ -178,10 +211,9 @@ export function DashboardDemoPage() {
   const { data: summary } = useDashboardSummary({ branchId, from, to });
   const { data: previous } = useDashboardSummary({ branchId, from: prevFrom, to: prevTo });
   const { data: profit } = useProfitReport({ branchId, from, to });
-  const { data: cash } = useCashFlowReport({ branchId, from, to });
   const { data: previousProfit } = useProfitReport({ branchId, from: prevFrom, to: prevTo });
-  const { data: previousCash } = useCashFlowReport({ branchId, from: prevFrom, to: prevTo });
-  const { data: series } = useRevenueReport({ branchId, from, to, groupBy });
+  const { data: trend } = useTrendReport({ branchId, from, to, groupBy });
+  const { data: previousTrend } = useTrendReport({ branchId, from: prevFrom, to: prevTo, groupBy });
   const { data: branches } = useBranchComparisonReport({ from, to });
   const { data: previousBranches } = useBranchComparisonReport({ from: prevFrom, to: prevTo });
   const { data: categories } = useCategoryPerformanceReport({ branchId, from, to });
@@ -201,13 +233,16 @@ export function DashboardDemoPage() {
   const revenue = summary?.revenue ?? 0;
   const count = summary?.invoiceCount ?? 0;
   const cost = profit?.cost ?? 0;
-  const spent = cash?.expenses ?? 0;
+  const spent = (trend ?? []).reduce((sum, t) => sum + t.expenses, 0);
   const left = revenue - cost - spent;
-  const loaded = summary && profit && cash;
+  const loaded = summary && profit && trend;
   const previousLeft =
-    previous && previousProfit && previousCash
-      ? previous.revenue - previousProfit.cost - previousCash.expenses
+    previous && previousProfit && previousTrend
+      ? previous.revenue - previousProfit.cost - previousTrend.reduce((sum, t) => sum + t.expenses, 0)
       : undefined;
+  const average = count ? revenue / count : 0;
+  const previousAverage = previous ? (previous.invoiceCount ? previous.revenue / previous.invoiceCount : 0) : undefined;
+
   const owed = (partial ?? []).map((inv) => ({
     amount: inv.totalAmount - inv.depositAmount - inv.payments.reduce((s, p) => s + p.amount, 0),
     days: Math.floor((Date.now() - new Date(inv.completedAt ?? inv.createdAt).getTime()) / DAY_MS),
@@ -219,12 +254,25 @@ export function DashboardDemoPage() {
   const watched = (stock ?? []).filter((s) => s.product.reorderThreshold != null);
   const low = watched.filter((s) => s.quantity < (s.product.reorderThreshold ?? 0));
 
-  const chart = groupBy === "hour" ? (series ?? []) : fillGaps(series ?? [], range.from, range.to, groupBy);
-  const showValues = chart.length <= 12 && window.innerWidth >= 768;
+  const nowPoints = trend ? timeline(trend, range.from, range.to, groupBy) : [];
+  const beforePoints = previousTrend ? timeline(previousTrend, previousStart, previousEnd, groupBy) : [];
+  const chart = nowPoints.map((point, i) => {
+    const old = beforePoints[i];
+    return {
+      label: point.label,
+      current: pick(metric, point),
+      previousLabel: old ? (groupBy === "hour" ? `${old.label} kỳ trước` : old.label) : "",
+      previous: old ? pick(metric, old) : null,
+    };
+  });
+  const metricName = { revenue: "Doanh thu", profit: "Lợi nhuận", orders: "Số đơn", average: "Trung bình mỗi đơn" }[metric];
+  const metricFormat = metric === "orders" ? (n: number) => `${formatFull(n)} đơn` : money;
   const categoryTotal = (categories ?? []).reduce((s, c) => s + c.revenue, 0);
   const branchRows = [...(branches ?? [])].sort((a, b) => a.branchName.localeCompare(b.branchName, "vi"));
   const branchTotal = branchRows.reduce((s, b) => s + b.revenue, 0);
   const soldBy = (sellers?.data ?? []).filter((s) => s.revenue > 0);
+  const topSeller = soldBy[0]?.revenue ?? 0;
+  const topProduct = products?.[0]?.quantity ?? 0;
 
   return (
     <div className="-m-4 min-h-[calc(100%+2rem)] bg-muted/50 p-4 md:p-6">
@@ -261,53 +309,83 @@ export function DashboardDemoPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Kpi
-            label="Doanh thu"
-            value={show(summary, money(revenue))}
-            current={summary?.revenue}
-            previous={previous?.revenue}
-            format={formatCompact}
-          />
-          <Kpi
-            label="Lợi nhuận"
-            value={show(loaded, money(left))}
-            negative={left < 0}
-            current={loaded ? left : undefined}
-            previous={previousLeft}
-            format={formatCompact}
-          />
-          <Kpi
-            label="Số đơn"
-            value={show(summary, String(count))}
-            current={summary?.invoiceCount}
-            previous={previous?.invoiceCount}
-            format={String}
-            note={summary?.cancelledCount ? `${summary.cancelledCount} đơn hủy` : undefined}
-          />
-          <Kpi
-            label="Trung bình mỗi đơn"
-            value={show(summary, money(count ? revenue / count : 0))}
-            current={summary ? (count ? revenue / count : 0) : undefined}
-            previous={
-              previous ? (previous.invoiceCount ? previous.revenue / previous.invoiceCount : 0) : undefined
-            }
-            format={formatCompact}
-          />
-        </div>
+        <Card className="overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+          <div className="grid grid-cols-2 gap-px border-b bg-border lg:grid-cols-4">
+            <Kpi
+              label="Doanh thu"
+              value={summary ? <MoneyValue value={revenue} /> : "…"}
+              current={summary?.revenue}
+              previous={previous?.revenue}
+              format={formatCompact}
+              active={metric === "revenue"}
+              onSelect={() => setMetric("revenue")}
+            />
+            <Kpi
+              label="Lợi nhuận"
+              value={loaded ? <MoneyValue value={left} className={left < 0 ? "text-destructive" : undefined} /> : "…"}
+              current={loaded ? left : undefined}
+              previous={previousLeft}
+              format={formatCompact}
+              active={metric === "profit"}
+              onSelect={() => setMetric("profit")}
+            />
+            <Kpi
+              label="Số đơn"
+              value={show(summary, formatFull(count))}
+              current={summary?.invoiceCount}
+              previous={previous?.invoiceCount}
+              format={formatFull}
+              active={metric === "orders"}
+              onSelect={() => setMetric("orders")}
+            />
+            <Kpi
+              label="Trung bình mỗi đơn"
+              value={summary ? <MoneyValue value={average} /> : "…"}
+              current={summary ? average : undefined}
+              previous={previousAverage}
+              format={formatCompact}
+              active={metric === "average"}
+              onSelect={() => setMetric("average")}
+            />
+          </div>
+          <div className="p-4 md:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className={TITLE}>
+                {metricName} theo {groupBy === "hour" ? "giờ" : groupBy === "day" ? "ngày" : "tháng"}
+              </h2>
+              <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                <span className="flex items-center gap-2">
+                  <span className="h-0.5 w-4 rounded-full bg-primary" />
+                  Kỳ này
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="w-4 border-t-2 border-dashed border-muted-foreground/50" />
+                  Kỳ trước ({formatRange(previousStart, previousEnd)})
+                </span>
+              </div>
+            </div>
+            <div className="mt-4 h-64 xl:h-72">
+              {trend ? (
+                <TrendChart data={chart} format={metricFormat} />
+              ) : (
+                <p className={MUTED}>Đang tải…</p>
+              )}
+            </div>
+          </div>
+        </Card>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-          <Card className={cn(CARD, "xl:col-span-8")}>
-            <h2 className={TITLE}>Ba cơ sở</h2>
-            <table className="mt-3 w-full text-sm tabular-nums">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <Card className={cn(CARD, "lg:col-span-8")}>
+            <CardHead title="Ba cơ sở" meta="So với kỳ trước" />
+            <table className="mt-4 w-full text-sm tabular-nums">
               <thead>
-                <tr className="border-b text-left text-[13px] text-muted-foreground">
+                <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="pb-2 font-normal">Cơ sở</th>
                   <th className="pb-2 text-right font-normal">Doanh thu</th>
-                  <th className="pb-2 text-right font-normal">So kỳ trước</th>
+                  <th className="pb-2 text-right font-normal">Tăng giảm</th>
                   <th className="pb-2 text-right font-normal">Số đơn</th>
-                  <th className="hidden pb-2 text-right font-normal md:table-cell">TB mỗi đơn</th>
-                  <th className="hidden w-[24%] pb-2 pl-6 font-normal lg:table-cell">Tỷ trọng</th>
+                  <th className="hidden pb-2 text-right font-normal xl:table-cell">TB mỗi đơn</th>
+                  <th className="hidden w-[26%] pb-2 pl-6 font-normal md:table-cell">Tỷ trọng</th>
                 </tr>
               </thead>
               <tbody>
@@ -318,12 +396,18 @@ export function DashboardDemoPage() {
                     </td>
                   </tr>
                 )}
-                {branchRows.map((b) => {
+                {branchRows.map((b, i) => {
                   const share = branchTotal > 0 ? (b.revenue / branchTotal) * 100 : 0;
                   const change = b.revenue - (previousBranches?.find((p) => p.branchId === b.branchId)?.revenue ?? 0);
+                  const color = BRANCH_COLORS[i % BRANCH_COLORS.length];
                   return (
-                    <tr key={b.branchId} className="border-b last:border-0">
-                      <td className="py-3">{b.branchName}</td>
+                    <tr key={b.branchId} className="border-b transition-colors last:border-0 hover:bg-muted/40">
+                      <td className="py-3">
+                        <span className="flex items-center gap-2">
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                          {b.branchName}
+                        </span>
+                      </td>
                       <td className="py-3 text-right font-medium">{formatCompact(b.revenue)}</td>
                       <td
                         className={cn(
@@ -334,13 +418,13 @@ export function DashboardDemoPage() {
                         {!previousBranches || change === 0 ? "—" : `${change > 0 ? "+" : "−"}${formatCompact(Math.abs(change))}`}
                       </td>
                       <td className="py-3 text-right">{b.invoiceCount}</td>
-                      <td className="hidden py-3 text-right md:table-cell">
+                      <td className="hidden py-3 text-right xl:table-cell">
                         {formatCompact(b.invoiceCount ? b.revenue / b.invoiceCount : 0)}
                       </td>
-                      <td className="hidden py-3 pl-6 lg:table-cell">
+                      <td className="hidden py-3 pl-6 md:table-cell">
                         <div className="flex items-center gap-3">
                           <div className="h-1.5 flex-1 rounded-full bg-muted">
-                            <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+                            <div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: color }} />
                           </div>
                           <span className="w-10 text-right">{Math.round(share)}%</span>
                         </div>
@@ -352,11 +436,8 @@ export function DashboardDemoPage() {
             </table>
           </Card>
 
-          <Card className={cn(CARD, "xl:col-span-4")}>
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className={TITLE}>Cần xử lý</h2>
-              <span className={MUTED}>Tính đến hiện tại</span>
-            </div>
+          <Card className={cn(CARD, "lg:col-span-4")}>
+            <CardHead title="Cần xử lý" meta="Tính đến hiện tại" />
             <ul className="-mx-2 mt-2">
               <Todo
                 to="/orders"
@@ -391,31 +472,20 @@ export function DashboardDemoPage() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-          <Card className={cn(CARD, "xl:col-span-8")}>
-            <h2 className={TITLE}>
-              Doanh thu theo {groupBy === "hour" ? "giờ" : groupBy === "day" ? "ngày" : "tháng"}
-            </h2>
-            <div className="mt-4 h-72">
-              <ColumnBars data={chart} showValues={showValues} />
-            </div>
-          </Card>
-
-          <Card className={cn(CARD, "xl:col-span-4")}>
-            <h2 className={TITLE}>Bán được gì</h2>
-            <ul className="mt-3 space-y-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <Card className={CARD}>
+            <CardHead title="Bán được gì" meta="Theo doanh thu" />
+            <ul className="mt-4 space-y-4">
               {(categories ?? []).map((c) => {
                 const share = categoryTotal > 0 ? (c.revenue / categoryTotal) * 100 : 0;
                 return (
-                  <li key={c.categoryId}>
+                  <li key={c.categoryId} title={`${c.quantity} món`}>
                     <div className="flex items-baseline justify-between gap-3 text-sm">
                       <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {formatCompact(c.revenue)}, {c.quantity} món
-                      </span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">{formatCompact(c.revenue)}</span>
                       <span className="w-10 shrink-0 text-right font-medium tabular-nums">{Math.round(share)}%</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 rounded-full bg-muted">
+                    <div className="mt-2 h-1 rounded-full bg-muted">
                       <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
                     </div>
                   </li>
@@ -424,44 +494,58 @@ export function DashboardDemoPage() {
               {!categories?.length && <li className={MUTED}>{categories ? "Chưa có dữ liệu" : "Đang tải…"}</li>}
             </ul>
           </Card>
-        </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card className={CARD}>
-            <h2 className={TITLE}>Người bán</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Tính từ 01/10/2026</p>
-            <div className="mt-2">
-              {soldBy.length ? (
-                <RankedBars
-                  items={soldBy.map((s) => ({ key: s.sellerId, name: s.name, value: s.revenue }))}
-                  formatLabel={formatCompact}
-                  formatTooltip={formatFull}
-                />
-              ) : (
-                <p className={MUTED}>{sellers ? "Chưa có ai được ghi là người bán trong kỳ này" : "Đang tải…"}</p>
+            <CardHead title="Người bán" meta="Từ 01/10/2026" />
+            <ul className="mt-4 space-y-4">
+              {soldBy.map((s) => (
+                <li key={s.sellerId} className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
+                    {s.name.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span className="truncate">{s.name}</span>
+                      <span className="shrink-0 font-medium tabular-nums">{formatCompact(s.revenue)}</span>
+                    </div>
+                    <div className="mt-2 h-1 rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${topSeller > 0 ? (s.revenue / topSeller) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                </li>
+              ))}
+              {!soldBy.length && (
+                <li className={MUTED}>{sellers ? "Chưa có ai được ghi là người bán trong kỳ này" : "Đang tải…"}</li>
               )}
-              {!!sellers?.unassignedRevenue && (
-                <p className="mt-3 border-t pt-3 text-[13px] text-destructive">
-                  Còn {formatCompact(sellers.unassignedRevenue)} hàng bán chưa ghi người bán, nên bảng này chưa đầy đủ
-                </p>
-              )}
-            </div>
+            </ul>
+            {!!sellers?.unassignedRevenue && (
+              <p className="mt-4 border-t pt-3 text-xs leading-5 text-muted-foreground">
+                {formatCompact(sellers.unassignedRevenue)} hàng bán chưa ghi người bán, nên bảng này chưa đầy đủ
+              </p>
+            )}
           </Card>
 
           <Card className={CARD}>
-            <h2 className={TITLE}>5 món bán nhiều nhất</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Theo số lượng</p>
-            <div className="mt-2">
-              {products?.length ? (
-                <RankedBars
-                  items={products.map((p) => ({ key: p.productId, name: p.name, value: p.quantity }))}
-                  formatLabel={String}
-                  formatTooltip={String}
-                />
-              ) : (
-                <p className={MUTED}>{products ? "Chưa có dữ liệu" : "Đang tải…"}</p>
-              )}
-            </div>
+            <CardHead title="5 món bán nhiều nhất" meta="Số lượng" />
+            <ol className="mt-2 divide-y">
+              {(products ?? []).map((p, i) => (
+                <li key={p.productId} className="flex items-center gap-3 py-3 text-sm">
+                  <span className="w-4 shrink-0 tabular-nums text-muted-foreground">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate" title={p.name}>
+                    {p.name}
+                  </span>
+                  <span
+                    className={cn("shrink-0 font-medium tabular-nums", p.quantity === topProduct && "text-primary")}
+                  >
+                    {p.quantity}
+                  </span>
+                </li>
+              ))}
+              {!products?.length && <li className={cn("py-3", MUTED)}>{products ? "Chưa có dữ liệu" : "Đang tải…"}</li>}
+            </ol>
           </Card>
         </div>
       </div>

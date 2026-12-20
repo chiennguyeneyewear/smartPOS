@@ -125,10 +125,11 @@ export function registerReportRoutes(app: FastifyInstance) {
     return reportsService.getSalesStaffPerformance(query);
   });
 
-  app.get("/reports/cash-flow", { preHandler: guard }, async (request, reply) => {
-    const query = request.query as { branchId?: string; from?: string; to?: string };
+  app.get("/reports/trend", { preHandler: guard }, async (request, reply) => {
+    const query = request.query as { branchId?: string; from?: string; to?: string; groupBy?: string };
     if (!query.from || !query.to) return reply.code(400).send({ error: "BadRequest", message: "Thiếu from/to" });
-    return reportsService.getCashFlow(query);
+    const groupBy = query.groupBy === "hour" || query.groupBy === "month" ? query.groupBy : "day";
+    return { data: await reportsService.getTrend(query, groupBy) };
   });
 
   app.get("/reports/profit", { preHandler: guard }, async (request) => {

@@ -444,57 +444,58 @@ export async function getSalesStaffPerformance(range: DateRange) {
   return { data, unassignedRevenue: Math.round(unassignedRevenue) };
 }
 
-// Tiền thật trong kỳ: thu theo ngày trả (payment.createdAt), cộng tiền cọc đặt hàng, trừ cọc hoàn lại;
-// kèm chi tiêu (ghi theo ngày Việt Nam). Chỉ đọc.
-export async function getCashFlow(range: DateRange) {
-  const from = new Date(range.from!);
-  const to = new Date(range.to!);
-  const branch = range.branchId ? { branchId: range.branchId } : {};
+// Diễn biến theo giờ/ngày/tháng cho biểu đồ Tổng quan: doanh thu, số đơn, giá vốn, chi tiêu. Chỉ đọc.
+export async function getTrend(range: DateRange, groupBy: "hour" | "day" | "month") {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const keyOf = (d: Date) => {
+    const p = toVnParts(d);
+    if (groupBy === "hour") return `${pad(p.hours)}:00`;
+    const month = `${p.year}-${pad(p.month + 1)}`;
+    return groupBy === "month" ? month : `${month}-${pad(p.date)}`;
+  };
   const vnDay = (d: Date) => {
     const p = toVnParts(d);
-    return `${p.year}-${String(p.month + 1).padStart(2, "0")}-${String(p.date).padStart(2, "0")}`;
+    return `${p.year}-${pad(p.month + 1)}-${pad(p.date)}`;
   };
 
-  const [payments, pending, deposits, refunds, expenses] = await Promise.all([
-    prisma.payment.groupBy({
-      by: ["method"],
-      where: { createdAt: { gte: from, lte: to }, invoice: { ...branch, status: "COMPLETED" } },
-      _sum: { amount: true },
+  const [invoices, expenses] = await Promise.all([
+    prisma.invoice.findMany({
+      where: dateFilter(range),
+      select: {
+        totalAmount: true,
+        completedAt: true,
+        items: { select: { quantity: true, product: { select: { costPrice: true } } } },
+      },
     }),
-    prisma.invoice.aggregate({
-      where: { ...branch, status: "COMPLETED", paymentStatus: "PENDING", completedAt: { gte: from, lte: to } },
-      _sum: { totalAmount: true, depositAmount: true },
-    }),
-    prisma.preorder.groupBy({
-      by: ["depositMethod"],
-      where: { ...branch, createdAt: { gte: from, lte: to } },
-      _sum: { depositAmount: true },
-    }),
-    prisma.preorder.aggregate({
-      where: { ...branch, status: "CANCELLED", cancelledAt: { gte: from, lte: to } },
-      _sum: { refundAmount: true },
-    }),
-    prisma.expense.aggregate({
-      where: { ...branch, date: { gte: vnDay(from), lte: vnDay(to) } },
-      _sum: { amount: true },
+    prisma.expense.findMany({
+      where: {
+        ...(range.branchId ? { branchId: range.branchId } : {}),
+        date: { gte: vnDay(new Date(range.from!)), lte: vnDay(new Date(range.to!)) },
+      },
+      select: { date: true, amount: true, createdAt: true },
     }),
   ]);
 
-  const received = (method: string) =>
-    Number(payments.find((p) => p.method === method)?._sum.amount ?? 0) +
-    Number(deposits.find((d) => d.depositMethod === method)?._sum.depositAmount ?? 0);
-
-  return {
-    cash: received("CASH"),
-    transfer: received("BANK_TRANSFER"),
-    card: received("CARD"),
-    pending:
-      Number(pending._sum.totalAmount ?? 0) -
-      Number(pending._sum.depositAmount ?? 0) +
-      Number(deposits.find((d) => d.depositMethod === null)?._sum.depositAmount ?? 0),
-    refunded: Number(refunds._sum.refundAmount ?? 0),
-    expenses: Number(expenses._sum.amount ?? 0),
+  const buckets = new Map<string, { revenue: number; orders: number; cost: number; expenses: number }>();
+  const bucket = (key: string) => {
+    let found = buckets.get(key);
+    if (!found) buckets.set(key, (found = { revenue: 0, orders: 0, cost: 0, expenses: 0 }));
+    return found;
   };
+  for (const invoice of invoices) {
+    if (!invoice.completedAt) continue;
+    const b = bucket(keyOf(invoice.completedAt));
+    b.revenue += Number(invoice.totalAmount);
+    b.orders += 1;
+    for (const item of invoice.items) b.cost += Number(item.quantity) * Number(item.product.costPrice);
+  }
+  // Chi tiêu ghi theo ngày; khi xem theo giờ thì xếp vào giờ nhập khoản chi.
+  for (const e of expenses) {
+    const key = groupBy === "hour" ? keyOf(e.createdAt) : groupBy === "month" ? e.date.slice(0, 7) : e.date;
+    bucket(key).expenses += Number(e.amount);
+  }
+
+  return Array.from(buckets.entries()).map(([period, v]) => ({ period, ...v }));
 }
 
 export async function getProfit(range: DateRange) {
