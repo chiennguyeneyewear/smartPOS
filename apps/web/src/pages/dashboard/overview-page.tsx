@@ -383,10 +383,7 @@ export function OverviewPage() {
           <div>
             <h1 className="text-xl font-semibold leading-7">Tổng quan</h1>
             <p className="text-[13px] leading-5 text-muted-foreground">
-              {scopeName} · {periodText} ·{" "}
-              <Link to="/dashboard-cu" className="underline underline-offset-2 hover:text-foreground">
-                Xem trang cũ
-              </Link>
+              {scopeName} · {periodText}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
