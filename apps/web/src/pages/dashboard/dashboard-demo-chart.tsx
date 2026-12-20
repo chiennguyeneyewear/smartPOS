@@ -8,6 +8,7 @@ const TICK = { fontSize: 12, fill: "hsl(var(--muted-foreground))" };
 
 export interface TrendRow {
   label: string;
+  currentLabel: string;
   current: number | null;
   previousLabel: string;
   previous: number | null;
@@ -27,7 +28,7 @@ function TrendTooltip({
   return (
     <div className="min-w-44 rounded-lg border bg-card px-3 py-2 text-xs shadow-md">
       {[
-        { label: row.label, value: row.current, color: PRIMARY },
+        { label: row.currentLabel, value: row.current, color: PRIMARY },
         { label: row.previousLabel, value: row.previous, color: BEFORE },
       ].map((line) => (
         <div key={line.color} className="flex items-center justify-between gap-4 py-0.5 tabular-nums">

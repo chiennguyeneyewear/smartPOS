@@ -18,13 +18,14 @@ import {
 import { useInvoices } from "@/features/sales/hooks";
 import { usePreorders } from "@/features/preorders/hooks";
 import { useStock } from "@/features/inventory/hooks";
-import { getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getComparison, monthKey, monthName, recentMonths, type DemoPreset } from "./dashboard-demo-period";
 import { cn } from "@/lib/utils";
 import { TrendChart } from "./dashboard-demo-chart";
 import { MoneyValue, formatCompact, formatFull } from "./dashboard-widgets";
 import type { TrendPoint } from "@/features/reports/api";
 
-const PERIODS: { value: PeriodPreset; label: string }[] = [
+const PERIODS: { value: DemoPreset; label: string }[] = [
   { value: "today", label: "Hôm nay" },
   { value: "yesterday", label: "Hôm qua" },
   { value: "last_7_days", label: "7 ngày" },
@@ -32,6 +33,7 @@ const PERIODS: { value: PeriodPreset; label: string }[] = [
   { value: "last_month", label: "Tháng trước" },
   { value: "this_year", label: "Năm này" },
   { value: "custom", label: "Tùy chỉnh" },
+  { value: "compare", label: "So sánh tháng" },
 ];
 
 const SELLER_SINCE_ISO = new Date("2026-10-01T00:00:00+07:00").toISOString();
@@ -92,6 +94,7 @@ function Kpi({
   value,
   current,
   previous,
+  previousName,
   format,
   active,
   onSelect,
@@ -100,6 +103,7 @@ function Kpi({
   value: React.ReactNode;
   current: number | undefined;
   previous: number | undefined;
+  previousName: string;
   format: (n: number) => string;
   active: boolean;
   onSelect: () => void;
@@ -142,7 +146,7 @@ function Kpi({
             {change.text}
           </span>
         )}
-        <span>{!ready ? "…" : previous === 0 ? "Kỳ trước chưa có" : `kỳ trước ${format(previous)}`}</span>
+        <span>{!ready ? "…" : `${previousName}: ${previous === 0 ? "chưa có" : format(previous)}`}</span>
       </span>
     </button>
   );
@@ -193,16 +197,26 @@ function Todo({
 export function DashboardDemoPage() {
   const branchId = useReportBranchId();
   const firstBranchId = useAuthStore((s) => s.user?.branches[0]?.id ?? "");
-  const [preset, setPreset] = useState<PeriodPreset>("this_year");
+  const [preset, setPreset] = useState<DemoPreset>("this_year");
+  // Mặc định so hai tháng đã trọn gần nhất.
+  const [months, setMonths] = useState(() => {
+    const now = new Date();
+    return {
+      a: monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
+      b: monthKey(new Date(now.getFullYear(), now.getMonth() - 2, 1)),
+    };
+  });
   const [metric, setMetric] = useState<Metric>("revenue");
   const [customFrom, setCustomFrom] = useState(() => inputDate(new Date()));
   const [customTo, setCustomTo] = useState(() => inputDate(new Date()));
 
-  const range = getPeriodRange(preset, { from: customFrom, to: customTo });
+  const comparison = getComparison(preset, { from: customFrom, to: customTo }, months);
+  const { name, previousName, upToDay } = comparison;
+  const range = { from: comparison.from, to: comparison.to };
+  const previousStart = comparison.previousFrom;
+  const previousEnd = comparison.previousTo;
   const from = range.from.toISOString();
   const to = range.to.toISOString();
-  const previousEnd = new Date(range.from.getTime() - 1);
-  const previousStart = new Date(previousEnd.getTime() - (range.to.getTime() - range.from.getTime()));
   const prevFrom = previousStart.toISOString();
   const prevTo = previousEnd.toISOString();
   const days = Math.ceil((range.to.getTime() - range.from.getTime()) / DAY_MS);
@@ -256,12 +270,16 @@ export function DashboardDemoPage() {
 
   const nowPoints = trend ? timeline(trend, range.from, range.to, groupBy) : [];
   const beforePoints = previousTrend ? timeline(previousTrend, previousStart, previousEnd, groupBy) : [];
-  const chart = nowPoints.map((point, i) => {
+  // Hai tháng đặt chồng lên nhau theo ngày 1, 2, 3…; tháng nào dài hơn thì trục theo tháng đó.
+  const byDayOfMonth = preset === "this_month" || preset === "last_month" || preset === "compare";
+  const chart = Array.from({ length: Math.max(nowPoints.length, beforePoints.length) }, (_, i) => {
+    const point = nowPoints[i];
     const old = beforePoints[i];
     return {
-      label: point.label,
-      current: pick(metric, point),
-      previousLabel: old ? (groupBy === "hour" ? `${old.label} kỳ trước` : old.label) : "",
+      label: byDayOfMonth ? String(i + 1) : (point?.label ?? ""),
+      currentLabel: point?.label ?? "",
+      current: point ? pick(metric, point) : null,
+      previousLabel: old ? (groupBy === "hour" ? `${old.label} ${previousName.toLowerCase()}` : old.label) : "",
       previous: old ? pick(metric, old) : null,
     };
   });
@@ -280,7 +298,10 @@ export function DashboardDemoPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-medium leading-8">Tổng quan</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{formatRange(range.from, range.to)} · bản demo</p>
+            <p className="mt-1 text-sm text-muted-foreground">{preset === "compare"
+                ? `${name} so với ${previousName.toLowerCase()}${upToDay ? `, tính đến ngày ${upToDay}` : ""}`
+                : formatRange(range.from, range.to)}{" "}
+              · bản demo</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
@@ -299,6 +320,30 @@ export function DashboardDemoPage() {
                 </button>
               ))}
             </div>
+            {preset === "compare" && (
+              <div className="flex items-center gap-2">
+                {(["a", "b"] as const).map((side) => (
+                  <div key={side} className="flex items-center gap-2">
+                    {side === "b" && <span className="text-sm text-muted-foreground">so với</span>}
+                    <Select value={months[side]} onValueChange={(v) => setMonths((m) => ({ ...m, [side]: v }))}>
+                      <SelectTrigger
+                        aria-label={side === "a" ? "Tháng đang xem" : "Tháng đem ra so"}
+                        className="w-[152px] rounded-lg shadow-none"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {recentMonths().map((key) => (
+                          <SelectItem key={key} value={key}>
+                            {monthName(key)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
+              </div>
+            )}
             {preset === "custom" && (
               <div className="flex items-center gap-2">
                 <DatePicker value={customFrom} onChange={setCustomFrom} className="w-[132px]" />
@@ -316,6 +361,7 @@ export function DashboardDemoPage() {
               value={summary ? <MoneyValue value={revenue} /> : "…"}
               current={summary?.revenue}
               previous={previous?.revenue}
+              previousName={previousName}
               format={formatCompact}
               active={metric === "revenue"}
               onSelect={() => setMetric("revenue")}
@@ -325,6 +371,7 @@ export function DashboardDemoPage() {
               value={loaded ? <MoneyValue value={left} className={left < 0 ? "text-destructive" : undefined} /> : "…"}
               current={loaded ? left : undefined}
               previous={previousLeft}
+              previousName={previousName}
               format={formatCompact}
               active={metric === "profit"}
               onSelect={() => setMetric("profit")}
@@ -334,6 +381,7 @@ export function DashboardDemoPage() {
               value={show(summary, formatFull(count))}
               current={summary?.invoiceCount}
               previous={previous?.invoiceCount}
+              previousName={previousName}
               format={formatFull}
               active={metric === "orders"}
               onSelect={() => setMetric("orders")}
@@ -343,6 +391,7 @@ export function DashboardDemoPage() {
               value={summary ? <MoneyValue value={average} /> : "…"}
               current={summary ? average : undefined}
               previous={previousAverage}
+              previousName={previousName}
               format={formatCompact}
               active={metric === "average"}
               onSelect={() => setMetric("average")}
@@ -356,11 +405,12 @@ export function DashboardDemoPage() {
               <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-2">
                   <span className="h-0.5 w-4 rounded-full bg-primary" />
-                  Kỳ này
+                  {name}
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="w-4 border-t-2 border-dashed border-muted-foreground/50" />
-                  Kỳ trước ({formatRange(previousStart, previousEnd)})
+                  {previousName}
+                  {preset !== "compare" && ` (${formatRange(previousStart, previousEnd)})`}
                 </span>
               </div>
             </div>
@@ -376,7 +426,7 @@ export function DashboardDemoPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Card className={cn(CARD, "lg:col-span-8")}>
-            <CardHead title="Ba cơ sở" meta="So với kỳ trước" />
+            <CardHead title="Ba cơ sở" meta={`So với ${previousName.toLowerCase()}`} />
             <table className="mt-4 w-full text-sm tabular-nums">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
