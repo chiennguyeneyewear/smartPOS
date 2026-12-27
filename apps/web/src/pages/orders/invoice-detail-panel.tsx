@@ -312,7 +312,8 @@ export function InvoiceDetailPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="gap-1.5 text-destructive hover:text-destructive max-md:border max-md:border-input"
+              // on a phone the buttons sit side by side: cancelling goes last, away from "Thu thêm"
+              className="gap-1.5 text-destructive hover:text-destructive max-md:order-last max-md:border max-md:border-input"
               onClick={onVoid}
             >
               <Ban className="h-4 w-4" /> Hủy đơn
