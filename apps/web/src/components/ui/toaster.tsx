@@ -14,7 +14,7 @@ export function Toaster() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2">
+    <div className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[100] flex flex-col gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-auto sm:w-full sm:max-w-sm">
       {toasts.map((t) => {
         const Icon = ICONS[t.variant ?? "default"];
         return (

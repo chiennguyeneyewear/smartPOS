@@ -8,6 +8,14 @@ import { PrintReceiptRoot } from "@/components/shared/print-receipt-root";
 import App from "./App";
 import "./index.css";
 
+// After a new deploy the old page files are gone from the server: reload once to pick up the new ones.
+window.addEventListener("vite:preloadError", () => {
+  const last = Number(sessionStorage.getItem("smartpos-reloaded") ?? 0);
+  if (!navigator.onLine || Date.now() - last < 60_000) return;
+  sessionStorage.setItem("smartpos-reloaded", String(Date.now()));
+  window.location.reload();
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

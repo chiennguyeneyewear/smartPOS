@@ -106,6 +106,37 @@ function useTopbarSlot() {
   return slot;
 }
 
+// Chỉ trên điện thoại: hôm nay mỗi cơ sở bán được bao nhiêu, không phải đổi kỳ.
+function TodayByBranch({
+  rows,
+}: {
+  rows: { branchId: string; branchName: string; revenue: number; invoiceCount: number }[] | undefined;
+}) {
+  const sorted = [...(rows ?? [])].sort((a, b) => a.branchName.localeCompare(b.branchName, "vi"));
+  return (
+    <Card className={cn(CARD, "p-4 md:hidden")}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className={TITLE}>Hôm nay</h2>
+        <span className="text-lg font-semibold tabular-nums">
+          {rows ? <MoneyValue value={sorted.reduce((s, b) => s + b.revenue, 0)} /> : "…"}
+        </span>
+      </div>
+      <ul className="mt-2 divide-y">
+        {sorted.map((b, i) => (
+          <li key={b.branchId} className="flex items-center gap-2 py-2 text-sm">
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: BRANCH_COLORS[i % BRANCH_COLORS.length] }} />
+            <span className="min-w-0 flex-1 truncate">{b.branchName}</span>
+            <span className="text-muted-foreground tabular-nums">{b.invoiceCount} đơn</span>
+            <span className="w-28 shrink-0 text-right font-medium tabular-nums">
+              <MoneyValue value={b.revenue} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 // Một chỉ số trong dải trên cùng; bấm vào để biểu đồ vẽ theo nó.
 function Kpi({
   label,
@@ -236,6 +267,11 @@ export function OverviewPage() {
     from: from > SELLER_SINCE_ISO ? from : SELLER_SINCE_ISO,
     to,
   });
+  const todayRange = getComparison("today", { from: customFrom, to: customTo }, months);
+  const { data: todayBranches } = useBranchComparisonReport({
+    from: todayRange.from.toISOString(),
+    to: todayRange.to.toISOString(),
+  });
   const { data: partial } = useInvoices({ paymentStatus: "PARTIAL", status: "COMPLETED" }, { enabled: isAdmin });
   const { data: pending } = useInvoices({ paymentStatus: "PENDING", status: "COMPLETED" }, { enabled: isAdmin });
   const { data: preorders } = usePreorders({ status: "DEPOSITED" });
@@ -337,7 +373,7 @@ export function OverviewPage() {
           </SelectContent>
         </Select>
       )}
-      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
+      <div className="scrollbar-none flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1 max-md:w-full max-md:flex-nowrap max-md:overflow-x-auto">
         {PERIODS.map((p) => (
           <button
             key={p.value}
@@ -345,7 +381,7 @@ export function OverviewPage() {
             aria-pressed={preset === p.value}
             onClick={() => setPreset(p.value)}
             className={cn(
-              "h-7 whitespace-nowrap rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "h-7 shrink-0 whitespace-nowrap rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch:h-9",
               preset === p.value && "bg-background text-foreground shadow-sm",
             )}
           >
@@ -356,7 +392,7 @@ export function OverviewPage() {
           <SelectTrigger
             aria-label="Kỳ khác"
             className={cn(
-              "h-7 w-auto gap-1 rounded-md border-0 bg-transparent px-3 text-[13px] font-medium text-muted-foreground shadow-none",
+              "h-7 w-auto shrink-0 gap-1 rounded-md border-0 bg-transparent px-3 text-[13px] font-medium text-muted-foreground shadow-none touch:h-9",
               MORE_PERIODS.some((p) => p.value === preset) && "bg-background text-foreground shadow-sm",
             )}
           >
@@ -376,17 +412,17 @@ export function OverviewPage() {
 
 
   return (
-    <div className="-m-4 min-h-[calc(100%+2rem)] bg-muted/50 p-4 md:p-5">
+    <div>
       {slot && createPortal(filters, slot)}
       <div className="mx-auto max-w-[1440px] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold leading-7">Tổng quan</h1>
+            <h1 className="text-xl font-semibold leading-7 max-md:hidden">Tổng quan</h1>
             <p className="text-[13px] leading-5 text-muted-foreground">
               {scopeName} · {periodText}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full">
             {!slot && filters}
             {preset === "compare" && (
               <div className="flex items-center gap-2">
@@ -421,13 +457,16 @@ export function OverviewPage() {
             )}
             <Link
               to="/orders"
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 max-md:hidden"
             >
               Quản lý đơn hàng
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
+
+        {/* the owner opens this on the phone to ask one thing: how is each shop doing today */}
+        {isAdmin && !branchId && preset !== "today" && <TodayByBranch rows={todayBranches} />}
 
         <Card className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border shadow-[0_1px_2px_rgba(16,24,40,0.05)] lg:grid-cols-4">
           <Kpi
@@ -662,7 +701,7 @@ export function OverviewPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className={CARD}>
-            <CardHead title="Top sản phẩm" meta="Số lượng bán" />
+            <CardHead title="Bán chạy nhất" meta="Số lượng bán" />
             <ol className="mt-2 divide-y">
               {(products ?? []).map((p, i) => (
                 <li key={p.productId} className="flex items-center gap-3 py-3 text-sm">
@@ -680,7 +719,7 @@ export function OverviewPage() {
           </Card>
 
           <Card className={CARD}>
-            <CardHead title="Top nhân viên" meta="Từ 01/10/2026" />
+            <CardHead title="Nhân viên bán tốt" meta="Từ 01/10/2026" />
             <ul className="mt-4 space-y-4">
               {soldBy.map((s) => (
                 <li key={s.sellerId} className="flex items-center gap-3">

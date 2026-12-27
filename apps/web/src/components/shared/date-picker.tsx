@@ -91,14 +91,14 @@ export function DatePicker({ value, onChange, className }: DatePickerProps) {
       <button
         type="button"
         onClick={() => (open ? setOpen(false) : openNow())}
-        className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+        className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm touch:h-11 touch:text-base"
       >
         {formatDisplay(selected)}
         <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
       </button>
       {open && (
         <div className={cn(
-            "absolute top-full z-30 mt-1 w-64 rounded-md border bg-popover p-3 shadow-lg",
+            "absolute top-full z-30 mt-1 w-64 touch:w-72 rounded-md border bg-popover p-3 shadow-lg",
             alignRight ? "right-0" : "left-0",
           )}>
           <div className="mb-2 flex items-center justify-between">
@@ -130,7 +130,7 @@ export function DatePicker({ value, onChange, className }: DatePickerProps) {
                     setOpen(false);
                   }}
                   className={cn(
-                    "rounded py-1 hover:bg-muted",
+                    "rounded py-1 hover:bg-muted touch:py-2",
                     isSameDay(d, selected) && "bg-primary text-primary-foreground hover:bg-primary",
                   )}
                 >

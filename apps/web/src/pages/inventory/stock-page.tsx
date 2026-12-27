@@ -46,7 +46,7 @@ export function StockPage() {
 
   return (
     <div>
-      <PageHeader title="Tồn kho" description="Số lượng tồn kho theo chi nhánh hiện tại" />
+      <PageHeader title="Tồn kho" description="Số lượng tồn kho theo cơ sở hiện tại" />
       <div className="mb-3 flex items-center gap-2">
         <div className="relative max-w-sm flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

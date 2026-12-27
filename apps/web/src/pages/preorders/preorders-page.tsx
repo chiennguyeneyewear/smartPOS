@@ -11,6 +11,7 @@ import { MoneyInput, parseMoney } from "@/components/shared/money-input";
 import { PAYMENT_LABELS } from "@/lib/payment";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 import {
   useCancelPreorder,
   useConfirmPreorderDeposit,
@@ -233,7 +234,11 @@ function CancelDialog({ order, onClose }: { order: PreorderSummary | null; onClo
   );
 }
 
+const EMPTY_TEXT =
+  "Không có đơn nào. Khách trả trước một phần giờ được ghi ngay trên hóa đơn, thu nốt ở mục Đơn hàng.";
+
 export function PreordersPage() {
+  const isMobile = useIsMobile();
   const isAdmin = useAuthStore((s) => s.user?.role === "admin");
   const userId = useAuthStore((s) => s.user?.id);
   const [status, setStatus] = useState<string>("DEPOSITED");
@@ -252,20 +257,79 @@ export function PreordersPage() {
   const canConfirmDeposit = (o: PreorderSummary) =>
     o.status === "DEPOSITED" && (isAdmin || (o.createdById === userId && vnDay(o.createdAt) === vnDay(new Date().toISOString())));
 
+  function renderDetail(o: PreorderSummary) {
+    return (
+      <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+        <table className="w-full max-w-2xl text-sm">
+          <tbody>
+            {o.items.map((item) => (
+              <tr key={item.id}>
+                <td className="py-1 pr-3 text-muted-foreground">{item.product.sku}</td>
+                <td className="py-1 pr-3">{item.product.name}</td>
+                <td className="py-1 pr-3 text-right tabular-nums">x{item.quantity}</td>
+                <td className="py-1 text-right tabular-nums">{(item.quantity * item.unitPrice).toLocaleString("vi-VN")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {o.prescription && (
+          <p>
+            <span className="text-muted-foreground">Thông số độ kính: </span>
+            {o.prescription}
+          </p>
+        )}
+        {o.note && (
+          <p>
+            <span className="text-muted-foreground">Ghi chú: </span>
+            {o.note}
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Người lập: {o.createdByName}
+          {o.status === "DELIVERED" && o.invoiceCode && ` · Hóa đơn ${o.invoiceCode}`}
+          {o.status === "CANCELLED" &&
+            ` · Đã hủy: ${o.cancelReason ?? ""} · Hoàn cọc ${formatCurrency(o.refundAmount)}`}
+        </p>
+        {o.status === "DEPOSITED" && (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setDeliverFor(o)}>
+              Giao hàng
+            </Button>
+            {canConfirmDeposit(o) && (
+              <Button size="sm" variant="outline" onClick={() => setDepositFor(o)}>
+                {o.depositMethod ? "Sửa tiền cọc" : "Xác nhận tiền cọc"}
+              </Button>
+            )}
+            {isAdmin && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-destructive text-destructive hover:bg-destructive/5"
+                onClick={() => setCancelFor(o)}
+              >
+                Hủy đơn
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
       <PageHeader title="Đặt hàng" description="Đơn khách đặt cọc, chờ hàng về để giao" />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 md:mx-0 md:px-0">
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.value}
               type="button"
               onClick={() => setStatus(f.value)}
               className={cn(
-                "h-9 rounded-full border px-3.5 text-sm transition-colors",
-                status === f.value ? "border-primary bg-primary/10 font-medium text-primary" : "border-input text-muted-foreground hover:bg-accent",
+                "h-9 shrink-0 rounded-full border px-3.5 text-sm transition-colors touch:h-10",
+                status === f.value ? "border-primary bg-primary/10 font-medium text-primary" : "border-input bg-card text-muted-foreground hover:bg-accent",
               )}
             >
               {f.label}
@@ -281,7 +345,52 @@ export function PreordersPage() {
         )}
       </div>
 
-      <div className="overflow-auto rounded-md border">
+      {isMobile ? (
+        <ul className="space-y-2">
+          {isLoading && <li className="p-6 text-center text-sm text-muted-foreground">Đang tải dữ liệu...</li>}
+          {!isLoading && orders.length === 0 && (
+            <li className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{EMPTY_TEXT}</li>
+          )}
+          {orders.map((o) => {
+            const open = expandedId === o.id;
+            return (
+              <li key={o.id} className={cn("rounded-xl border bg-card", open && "border-primary")}>
+                <button type="button" onClick={() => setExpandedId(open ? null : o.id)} className="block w-full p-3 text-left">
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 font-medium leading-snug">{o.customer.name}</span>
+                    <StatusPill order={o} />
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {o.code} · {formatDateTime(o.createdAt)} · <AgePill order={o} />
+                  </span>
+                  <span className="mt-2 flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+                    <span>
+                      Cọc {formatCurrency(o.depositAmount)} / {formatCurrency(o.subTotal)}
+                    </span>
+                    <span className="text-sm font-semibold tabular-nums text-foreground">
+                      Còn {formatCurrency(o.subTotal - o.depositAmount)}
+                    </span>
+                  </span>
+                </button>
+                {open && (
+                  <div className="space-y-3 border-t p-3 text-sm">
+                    {o.customer.phone && (
+                      <a href={`tel:${o.customer.phone}`} className="font-medium text-primary">
+                        Gọi {o.customer.phone}
+                      </a>
+                    )}
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      Tiền cọc: <DepositPill order={o} />
+                    </div>
+                    {renderDetail(o)}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+      <div className="overflow-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-sm font-semibold text-muted-foreground">
             <tr>
@@ -306,7 +415,7 @@ export function PreordersPage() {
             {!isLoading && orders.length === 0 && (
               <tr>
                 <td colSpan={8} className="p-6 text-center text-muted-foreground">
-                  Chưa có đơn nào. Ở màn hình Bán hàng, chọn khách rồi bấm ĐẶT CỌC.
+                  {EMPTY_TEXT}
                 </td>
               </tr>
             )}
@@ -331,10 +440,10 @@ export function PreordersPage() {
                         <p className="text-xs text-muted-foreground">{o.customer.phone ?? o.customer.code}</p>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap p-3 text-right tabular-nums">{o.subTotal.toLocaleString("en-US")}</td>
-                    <td className="whitespace-nowrap p-3 text-right tabular-nums">{o.depositAmount.toLocaleString("en-US")}</td>
+                    <td className="whitespace-nowrap p-3 text-right tabular-nums">{o.subTotal.toLocaleString("vi-VN")}</td>
+                    <td className="whitespace-nowrap p-3 text-right tabular-nums">{o.depositAmount.toLocaleString("vi-VN")}</td>
                     <td className="whitespace-nowrap p-3 text-right font-medium tabular-nums">
-                      {(o.subTotal - o.depositAmount).toLocaleString("en-US")}
+                      {(o.subTotal - o.depositAmount).toLocaleString("vi-VN")}
                     </td>
                     <td className="whitespace-nowrap p-3">
                       <DepositPill order={o} />
@@ -346,60 +455,7 @@ export function PreordersPage() {
                   {open && (
                     <tr className="border-t bg-primary/5">
                       <td colSpan={8} className="p-4">
-                        <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
-                          <table className="w-full max-w-2xl text-sm">
-                            <tbody>
-                              {o.items.map((item) => (
-                                <tr key={item.id}>
-                                  <td className="py-1 pr-3 text-muted-foreground">{item.product.sku}</td>
-                                  <td className="py-1 pr-3">{item.product.name}</td>
-                                  <td className="py-1 pr-3 text-right tabular-nums">x{item.quantity}</td>
-                                  <td className="py-1 text-right tabular-nums">{(item.quantity * item.unitPrice).toLocaleString("en-US")}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          {o.prescription && (
-                            <p>
-                              <span className="text-muted-foreground">Thông số độ kính: </span>
-                              {o.prescription}
-                            </p>
-                          )}
-                          {o.note && (
-                            <p>
-                              <span className="text-muted-foreground">Ghi chú: </span>
-                              {o.note}
-                            </p>
-                          )}
-                          <p className="text-xs text-muted-foreground">
-                            Người lập: {o.createdByName}
-                            {o.status === "DELIVERED" && o.invoiceCode && ` · Hóa đơn ${o.invoiceCode}`}
-                            {o.status === "CANCELLED" &&
-                              ` · Đã hủy: ${o.cancelReason ?? ""} · Hoàn cọc ${formatCurrency(o.refundAmount)}`}
-                          </p>
-                          {o.status === "DEPOSITED" && (
-                            <div className="flex flex-wrap gap-2">
-                              <Button size="sm" onClick={() => setDeliverFor(o)}>
-                                Giao hàng
-                              </Button>
-                              {canConfirmDeposit(o) && (
-                                <Button size="sm" variant="outline" onClick={() => setDepositFor(o)}>
-                                  {o.depositMethod ? "Sửa tiền cọc" : "Xác nhận tiền cọc"}
-                                </Button>
-                              )}
-                              {isAdmin && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="border-destructive text-destructive hover:bg-destructive/5"
-                                  onClick={() => setCancelFor(o)}
-                                >
-                                  Hủy đơn
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                        {renderDetail(o)}
                       </td>
                     </tr>
                   )}
@@ -409,6 +465,7 @@ export function PreordersPage() {
           </tbody>
         </table>
       </div>
+      )}
 
       <ConfirmDepositDialog order={depositFor} onClose={() => setDepositFor(null)} />
       <DeliverDialog order={deliverFor} onClose={() => setDeliverFor(null)} />

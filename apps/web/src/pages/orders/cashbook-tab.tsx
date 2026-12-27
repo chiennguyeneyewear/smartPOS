@@ -1,16 +1,17 @@
-import { useRef, useState } from "react";
-import { Download, Printer } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, Printer, Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/shared/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/stores/toast-store";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOpenBalances, usePaymentsOnDay } from "@/features/sales/hooks";
 import type { OpenBalanceLine } from "@/features/sales/api";
 import { useExpenses } from "@/features/expenses/hooks";
 import { buildRows, type Row } from "@/lib/cashbook-rows";
 import { printA5Pages, renderA5Png } from "@/lib/a5-sheet";
+import { canShareImages, shareImages } from "@/lib/share-image";
 import { CashbookBack } from "./cashbook-back";
 
 const MIN_ROWS = 16;
@@ -130,6 +131,26 @@ export function CashbookTab({
     setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 10_000);
   }
 
+  // On a phone the pictures go to the share sheet (Photos, Zalo, print). Drawing them can outlast the tap
+  // that asked for them; then they wait here for a second tap.
+  const [ready, setReady] = useState<File[] | null>(null);
+  useEffect(() => setReady(null), [date, sellerId]);
+  async function share(files: File[]) {
+    const result = await shareImages(files);
+    setReady(result === "blocked" ? files : null);
+    if (result === "failed") toast({ title: "Không gửi được ảnh", variant: "destructive" });
+  }
+  async function shareSheet() {
+    if (ready) return share(ready);
+    const urls = await makeA5Pages();
+    if (!urls) return;
+    const files = await Promise.all(
+      urls.map(async (url, i) => new File([await (await fetch(url)).blob()], `to-thu-chi-${date}-${i + 1}.png`, { type: "image/png" })),
+    );
+    urls.forEach((u) => URL.revokeObjectURL(u));
+    await share(files);
+  }
+
   async function printSheet() {
     const urls = await makeA5Pages();
     if (urls) printA5Pages(urls, () => urls.forEach((u) => URL.revokeObjectURL(u)));
@@ -139,12 +160,12 @@ export function CashbookTab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ngày</p>
+          <p className="text-xs text-muted-foreground">Ngày</p>
           <DatePicker value={date} onChange={setDate} className="w-[150px]" />
         </div>
         {isAdmin && (
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Người bán</p>
+            <p className="text-xs text-muted-foreground">Người bán</p>
             <Select value={sellerId} onValueChange={setSellerId}>
               <SelectTrigger className="h-9 w-[150px]">
                 <SelectValue />
@@ -161,9 +182,15 @@ export function CashbookTab({
           </div>
         )}
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" className="gap-1.5" disabled={saving} onClick={savePng}>
-            <Download className="h-4 w-4" /> {saving ? "Đang tạo ảnh..." : "Tải ảnh A5 (2 mặt)"}
-          </Button>
+          {canShareImages() ? (
+            <Button variant="outline" className="gap-1.5" disabled={saving} onClick={shareSheet}>
+              <Share className="h-4 w-4" /> {saving ? "Đang tạo ảnh..." : ready ? "Bấm lần nữa để gửi" : "Gửi ảnh"}
+            </Button>
+          ) : (
+            <Button variant="outline" className="gap-1.5" disabled={saving} onClick={savePng}>
+              <Download className="h-4 w-4" /> {saving ? "Đang tạo ảnh..." : "Tải ảnh A5 (2 mặt)"}
+            </Button>
+          )}
           <Button className="gap-1.5" disabled={saving} onClick={printSheet}>
             <Printer className="h-4 w-4" /> In A5 (2 mặt)
           </Button>
@@ -190,6 +217,36 @@ export function CashbookTab({
           </button>
         ))}
       </div>
+
+      {/* the sheet is as wide as paper: on a phone, the end-of-day numbers are repeated here at a readable size */}
+      {face === "front" && !isLoading && (
+        <div className="rounded-lg border bg-card p-4 md:hidden">
+          <p className="text-xs text-muted-foreground">Tổng tiền bàn giao</p>
+          <p className="text-2xl font-semibold tabular-nums">{formatCurrency(handover)}</p>
+          {(data?.pending.length ?? 0) > 0 && (
+            <p className="mt-1 text-xs text-amber-800">
+              Đang gồm cả {data?.pending.length} hóa đơn chưa ghi nhận tiền, xem danh sách dưới tờ
+            </p>
+          )}
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-3">
+            {(
+              [
+                ["Doanh số", ds],
+                ["Tiền mặt", totalCash],
+                ["Chuyển khoản", totalTransfer],
+                ["Quẹt thẻ", totalCard],
+                ["Khách còn thiếu", totalOwed],
+                ["Chi tiêu", totalExpenses],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-sm font-medium tabular-nums">{formatCurrency(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
 
       {/* the face that is not showing stays on the page, just out of sight, so "Tải ảnh" / "In" still output both */}
       <div className={cn("overflow-x-auto", face !== "front" && OFF_SCREEN)} aria-hidden={face !== "front"}>

@@ -80,12 +80,59 @@
     font-feature-settings:
       "rlig" 1,
       "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    /* stops the whole page bouncing when it is opened from the home screen */
+    overscroll-behavior: none;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* one tap instead of waiting to see whether it is a double tap */
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply h-4 w-4 accent-[hsl(var(--primary))] touch:h-5 touch:w-5;
+  }
+
+  @media (pointer: coarse) {
+    /* Safari on iPhone zooms the page into any field smaller than 16px, and does not zoom back out. */
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 }
 
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* room for the iPhone notch and home bar */
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 

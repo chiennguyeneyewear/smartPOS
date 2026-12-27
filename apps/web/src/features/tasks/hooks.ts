@@ -104,10 +104,10 @@ export function useCreateTaskBranch() {
     mutationFn: createTaskBranch,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["task-branches"] });
-      toast({ title: "Đã thêm chi nhánh", variant: "success" });
+      toast({ title: "Đã thêm cơ sở", variant: "success" });
     },
     onError: (error: unknown) =>
-      toast({ title: "Không thể thêm chi nhánh", description: errorMessage(error), variant: "destructive" }),
+      toast({ title: "Không thể thêm cơ sở", description: errorMessage(error), variant: "destructive" }),
   });
 }
 
@@ -117,9 +117,9 @@ export function useDeleteTaskBranch() {
     mutationFn: deleteTaskBranch,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["task-branches"] });
-      toast({ title: "Đã xóa chi nhánh", variant: "success" });
+      toast({ title: "Đã xóa cơ sở", variant: "success" });
     },
     onError: (error: unknown) =>
-      toast({ title: "Không thể xóa chi nhánh", description: errorMessage(error), variant: "destructive" }),
+      toast({ title: "Không thể xóa cơ sở", description: errorMessage(error), variant: "destructive" }),
   });
 }

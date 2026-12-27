@@ -15,6 +15,7 @@ import { useUsers } from "@/features/users/hooks";
 import { CashbookTab } from "@/pages/orders/cashbook-tab";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBranches } from "@/features/branches/hooks";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 import {
   useCreateExpense,
   useDeleteExpense,
@@ -28,6 +29,7 @@ const todayVn = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0,
 const vnDay = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
 export function ExpensesPage() {
+  const isMobile = useIsMobile();
   const user = useAuthStore((s) => s.user);
   const activeBranchId = useAuthStore((s) => s.activeBranchId);
   const isAdmin = user?.role === "admin";
@@ -89,10 +91,10 @@ export function ExpensesPage() {
   const busy = create.isPending || update.isPending;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
       <PageHeader title="Chi tiêu" description="Ghi tiền chi ra trong ngày. Khoản chi tự lên tờ thu chi của ngày đó" />
 
-      <div className="flex gap-2">
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 md:flex md:w-fit">
         {(
           [
             ["expenses", "Ghi chi tiêu"],
@@ -104,8 +106,8 @@ export function ExpensesPage() {
             type="button"
             onClick={() => setTab(key)}
             className={cn(
-              "h-9 rounded-full border px-4 text-sm transition-colors",
-              tab === key ? "border-primary bg-primary/10 font-medium text-primary" : "border-input text-muted-foreground hover:bg-accent",
+              "h-8 rounded-md px-4 text-sm transition-colors touch:h-10",
+              tab === key ? "bg-card font-medium shadow-sm" : "text-muted-foreground",
             )}
           >
             {label}
@@ -113,6 +115,9 @@ export function ExpensesPage() {
         ))}
       </div>
 
+      {tab === "sheet" && isMobile && (
+        <p className="text-xs text-muted-foreground">Tờ thu chi giữ đúng khổ in, vuốt sang ngang để xem hết.</p>
+      )}
       {tab === "sheet" && (
         <CashbookTab
           isAdmin={isAdmin}
@@ -120,16 +125,16 @@ export function ExpensesPage() {
         />
       )}
 
-      <div className={cn("space-y-4", tab === "sheet" && "hidden")}>
+      <div className={cn("space-y-3 md:space-y-4", tab === "sheet" && "hidden")}>
       <Card>
         <CardContent className="space-y-4 pt-4">
           <p className="text-sm font-semibold">{editing ? `Sửa khoản chi ${editing.payer}` : "Ghi khoản chi mới"}</p>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-[180px_1fr_1.4fr_150px_130px]">
-            <div className="space-y-1.5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-[180px_1fr_1.4fr_150px_130px]">
+            <div className="col-span-2 space-y-1.5 lg:col-span-1">
               <Label>Số tiền</Label>
               <MoneyInput value={amount} onChange={setAmount} placeholder="0" />
             </div>
-            <div className="space-y-1.5">
+            <div className="col-span-2 space-y-1.5 lg:col-span-1">
               <Label>Người chi</Label>
               <Input value={payer} onChange={(e) => setPayer(e.target.value)} list="expense-payers" placeholder="Ví dụ: Chiến" />
               <datalist id="expense-payers">
@@ -137,8 +142,26 @@ export function ExpensesPage() {
                   <option key={p} value={p} />
                 ))}
               </datalist>
+              {/* the browser suggestion list is unreliable on phones, so recent names are one tap */}
+              {isMobile && !!payers?.length && (
+                <div className="scrollbar-none flex gap-2 overflow-x-auto">
+                  {payers.slice(0, 8).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPayer(p)}
+                      className={cn(
+                        "h-9 shrink-0 rounded-full border px-3 text-sm",
+                        payer === p && "border-primary bg-primary/10 font-medium text-primary",
+                      )}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="space-y-1.5">
+            <div className="col-span-2 space-y-1.5 lg:col-span-1">
               <Label>Nội dung chi</Label>
               <Input value={content} onChange={(e) => setContent(e.target.value)} placeholder="Ví dụ: Mua gạo" />
             </div>
@@ -164,7 +187,7 @@ export function ExpensesPage() {
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <div className="flex gap-2">
-            <Button onClick={submit} disabled={busy}>
+            <Button onClick={submit} disabled={busy} className="max-md:flex-1">
               {busy ? "Đang lưu..." : editing ? "Lưu thay đổi" : "Ghi khoản chi"}
             </Button>
             {editing && (
@@ -183,7 +206,40 @@ export function ExpensesPage() {
         </p>
       </div>
 
-      <div className="overflow-auto rounded-md border">
+      {isMobile ? (
+        <ul className="space-y-2">
+          {isLoading && <li className="p-6 text-center text-sm text-muted-foreground">Đang tải dữ liệu...</li>}
+          {!isLoading && rows.length === 0 && (
+            <li className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
+              Chưa có khoản chi nào trong ngày này
+            </li>
+          )}
+          {rows.map((r) => (
+            <li key={r.id} className="rounded-xl border bg-card p-3">
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 font-medium leading-snug">{r.content}</p>
+                <p className="shrink-0 font-semibold tabular-nums">{formatCurrency(r.amount)}</p>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {r.payer} · {r.branchName} · nhập bởi {r.createdByName}
+                </p>
+                {canChange(r) && (
+                  <div className="-mr-1 flex shrink-0">
+                    <Button variant="ghost" size="icon" onClick={() => (edit(r), document.querySelector("main")?.scrollTo({ top: 0 }))} aria-label="Sửa">
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleting(r)} aria-label="Xóa">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+      <div className="overflow-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left font-semibold text-muted-foreground">
             <tr>
@@ -214,7 +270,7 @@ export function ExpensesPage() {
               <tr key={r.id} className="border-t">
                 <td className="p-3 font-medium">{r.payer}</td>
                 <td className="p-3">{r.content}</td>
-                <td className="whitespace-nowrap p-3 text-right font-medium tabular-nums">{r.amount.toLocaleString("en-US")}</td>
+                <td className="whitespace-nowrap p-3 text-right font-medium tabular-nums">{r.amount.toLocaleString("vi-VN")}</td>
                 <td className="p-3">{r.branchName}</td>
                 <td className="p-3 text-muted-foreground">{r.createdByName}</td>
                 <td className="p-3">
@@ -244,6 +300,7 @@ export function ExpensesPage() {
           </tbody>
         </table>
       </div>
+      )}
 
       <Dialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
         <DialogContent className="max-w-sm">

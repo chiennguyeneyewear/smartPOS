@@ -146,10 +146,10 @@ export function UsersPage() {
     },
     {
       id: "branch",
-      header: "Chi nhánh phụ trách",
+      header: "Cơ sở phụ trách",
       cell: ({ row }) => {
         const branch = row.original.branches.find((b) => b.id === row.original.defaultBranchId) ?? row.original.branches[0];
-        return branch ? `${branch.name} (${branch.code})` : "Tất cả chi nhánh";
+        return branch ? `${branch.name} (${branch.code})` : "Tất cả cơ sở";
       },
     },
     {
@@ -193,7 +193,41 @@ export function UsersPage() {
           </Button>
         }
       />
-      <DataTable columns={columns} data={users ?? []} isLoading={isLoading} emptyMessage="Chưa có nhân viên" />
+      <DataTable
+        columns={columns}
+        data={users ?? []}
+        isLoading={isLoading}
+        emptyMessage="Chưa có nhân viên"
+        renderCard={(u) => {
+          const branch = u.branches.find((b) => b.id === u.defaultBranchId) ?? u.branches[0];
+          return (
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[15px] font-medium">{u.username}</p>
+                {u.isActive ? <Badge variant="success">Hoạt động</Badge> : <Badge variant="secondary">Đã khóa</Badge>}
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {ROLE_LABELS[u.role] ?? u.role} · {branch?.name ?? "Tất cả cơ sở"}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={() => openEditDialog(u)}>
+                  <Pencil className="h-3.5 w-3.5" /> Sửa
+                </Button>
+                {u.id !== currentUserId && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-destructive hover:text-destructive"
+                    onClick={() => setDeletingUser(u)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Xóa
+                  </Button>
+                )}
+              </div>
+            </div>
+          );
+        }}
+      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
@@ -203,12 +237,12 @@ export function UsersPage() {
           <form className="space-y-4" onSubmit={onSubmit}>
             <div className="space-y-1.5">
               <Label>Tên đăng nhập</Label>
-              <Input {...register("username", { required: true })} />
+              <Input autoCapitalize="none" autoCorrect="off" {...register("username", { required: true })} />
               {errors.username && <p className="text-xs text-destructive">Bắt buộc</p>}
             </div>
             <div className="space-y-1.5">
               <Label>{isEditing ? "Mật khẩu mới (để trống nếu không đổi)" : "Mật khẩu"}</Label>
-              <Input type="password" {...register("password", { required: !isEditing, minLength: 6 })} />
+              <Input type="password" autoComplete="new-password" {...register("password", { required: !isEditing, minLength: 6 })} />
             </div>
             <div className="space-y-1.5">
               <Label>Vai trò</Label>
@@ -227,10 +261,10 @@ export function UsersPage() {
             </div>
             {isEditing && (
               <div className="space-y-1.5">
-                <Label>Chi nhánh phụ trách</Label>
+                <Label>Cơ sở phụ trách</Label>
                 <Select value={branchId} onValueChange={setBranchId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Chọn chi nhánh" />
+                    <SelectValue placeholder="Chọn cơ sở" />
                   </SelectTrigger>
                   <SelectContent>
                     {branches?.map((b) => (
@@ -241,7 +275,7 @@ export function UsersPage() {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Chi nhánh này sẽ được dùng để bán hàng và in tên/địa chỉ/SĐT trên hóa đơn khi tài khoản này đăng
+                  Cơ sở này sẽ được dùng để bán hàng và in tên/địa chỉ/SĐT trên hóa đơn khi tài khoản này đăng
                   nhập.
                 </p>
               </div>
@@ -256,8 +290,8 @@ export function UsersPage() {
                     onClick={() => toggleMenu(key)}
                     className={
                       selectedMenu.includes(key)
-                        ? "rounded-md bg-primary px-2.5 py-1 text-xs text-primary-foreground"
-                        : "rounded-md border px-2.5 py-1 text-xs text-muted-foreground"
+                        ? "rounded-md border border-primary bg-primary px-2.5 py-1 text-xs text-primary-foreground touch:py-2.5 touch:text-sm"
+                        : "rounded-md border px-2.5 py-1 text-xs text-muted-foreground touch:py-2.5 touch:text-sm"
                     }
                   >
                     {MENU_ITEM_LABELS[key]}

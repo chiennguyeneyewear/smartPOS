@@ -145,7 +145,7 @@ export function AttachmentGallery({ attachments }: { attachments: TaskAttachment
   if (attachments.length === 0) return null;
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Hình ảnh / video đính kèm</p>
+      <p className="text-sm font-medium">Hình ảnh, video đính kèm</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {attachments.map((a) => (
           <StoredTile key={a.id} attachment={a} onOpen={() => setOpen(a)} />

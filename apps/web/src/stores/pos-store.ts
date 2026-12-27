@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { newId } from "@/lib/new-id";
 import { persist, createJSONStorage } from "zustand/middleware";
 import {
   SALE_MODE,
@@ -67,7 +68,7 @@ export interface PosTab {
 // mislabeled (e.g. "Hóa đơn 4" as the only tab left).
 function createEmptyTab(): PosTab {
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     saleMode: SALE_MODE.NORMAL,
     items: [],
     note: "",
@@ -142,7 +143,7 @@ export const usePosStore = create<PosState>()(
               };
             }
             const newLine: CartLine = {
-              lineId: crypto.randomUUID(),
+              lineId: newId(),
               productId: product.id,
               sku: product.sku,
               name: product.name,
@@ -168,7 +169,7 @@ export const usePosStore = create<PosState>()(
             if (!source) return tab;
             const newLine: CartLine = {
               ...source,
-              lineId: crypto.randomUUID(),
+              lineId: newId(),
               quantity: 1,
               discountType: "PERCENT",
               discountValue: 0,

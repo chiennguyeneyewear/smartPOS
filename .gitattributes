@@ -5,3 +5,5 @@
 *.jpeg binary
 *.svg text
 *.ico binary
+# cmd.exe wants Windows line endings
+*.cmd text eol=crlf

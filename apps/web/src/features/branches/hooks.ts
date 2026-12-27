@@ -12,7 +12,7 @@ export function useCreateBranch() {
     mutationFn: createBranch,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["branches"] });
-      toast({ title: "Đã thêm chi nhánh", variant: "success" });
+      toast({ title: "Đã thêm cơ sở", variant: "success" });
     },
   });
 }
@@ -24,7 +24,7 @@ export function useUpdateBranch() {
       updateBranch(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["branches"] });
-      toast({ title: "Đã cập nhật chi nhánh", variant: "success" });
+      toast({ title: "Đã cập nhật cơ sở", variant: "success" });
     },
   });
 }

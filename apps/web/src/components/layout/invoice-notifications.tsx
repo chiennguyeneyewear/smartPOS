@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { Bell } from "lucide-react";
 import { fetchInvoices, type InvoiceListItem } from "@/features/sales/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { formatCurrency, formatRelativeTime } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,18 +19,6 @@ import {
 const POLL_INTERVAL_MS = 20_000;
 const MAX_ITEMS = 15;
 
-function formatNumber(value: number): string {
-  return value.toLocaleString("en-US");
-}
-
-function timeAgo(iso: string): string {
-  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return "vừa xong";
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} phút trước`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} giờ trước`;
-  return `${Math.floor(diffSec / 86400)} ngày trước`;
-}
-
 // "Hoạt động gần đây": a quiet activity feed of completed sales across all 3
 // branches, badge-only (no toast popups — the earlier toast version was
 // explicitly rejected as too intrusive). Dedup is by invoice id, not a
@@ -36,6 +26,7 @@ function timeAgo(iso: string): string {
 // checked out well after it.
 export function InvoiceNotifications() {
   const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
   const isAdmin = user?.role === "admin";
   const seenIdsRef = useRef<Set<string> | null>(null);
   const [items, setItems] = useState<InvoiceListItem[]>([]);
@@ -45,8 +36,8 @@ export function InvoiceNotifications() {
     queryKey: ["invoice-notifications-poll"],
     queryFn: () => fetchInvoices({ status: "COMPLETED" }),
     enabled: isAdmin,
+    // not while the app is hidden (saves phone battery and data); it catches up within 20 seconds of reopening
     refetchInterval: POLL_INTERVAL_MS,
-    refetchIntervalInBackground: true,
   });
 
   useEffect(() => {
@@ -91,12 +82,19 @@ export function InvoiceNotifications() {
           <div className="p-3 text-center text-sm text-muted-foreground">Chưa có hoạt động nào</div>
         )}
         {items.map((inv) => (
-          <DropdownMenuItem key={inv.id} className="flex flex-col items-start gap-0.5">
-            <span className="text-sm">
-              <span className="font-medium text-primary">{inv.createdByName}</span> vừa bán đơn hàng với giá trị{" "}
-              <span className="font-medium">{formatNumber(inv.totalAmount)}</span>
+          <DropdownMenuItem
+            key={inv.id}
+            className="flex flex-col items-start gap-0.5 touch:py-2.5"
+            // the day goes along, so an invoice from before this month is still found (the list filters by creation day)
+            onSelect={() => navigate(`/orders?q=${inv.code}&day=${new Date(inv.createdAt).toLocaleDateString("sv-SE")}`)}
+          >
+            <span className="flex w-full items-baseline justify-between gap-3 text-sm">
+              <span className="min-w-0 truncate">
+                <span className="font-medium text-primary">{inv.createdByName}</span> bán {inv.code}
+              </span>
+              <span className="shrink-0 font-medium tabular-nums">{formatCurrency(inv.totalAmount)}</span>
             </span>
-            <span className="text-xs text-muted-foreground">{timeAgo(inv.completedAt ?? inv.createdAt)}</span>
+            <span className="text-xs text-muted-foreground">{formatRelativeTime(inv.completedAt ?? inv.createdAt)}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

@@ -449,7 +449,7 @@ export function DashboardPage() {
           {isAdmin && (
             <Card className={CARD_CLASS}>
               <CardHeader className={CARD_HEADER_CLASS}>
-                <CardTitle className={CARD_TITLE_CLASS}>Doanh thu theo chi nhánh</CardTitle>
+                <CardTitle className={CARD_TITLE_CLASS}>Doanh thu theo cơ sở</CardTitle>
                 <PeriodSelect period={branchPeriod} />
               </CardHeader>
               <CardContent className="px-5 pb-5">

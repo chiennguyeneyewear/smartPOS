@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/shared/date-picker";
 import { PERIOD_PRESET_OPTIONS, getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
 import { cn, formatDateTime } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 import { Countdown } from "./countdown";
 import { AttachmentGallery, AttachmentPicker } from "./attachments";
 import { deleteAttachment, uploadAttachment } from "@/features/tasks/api";
@@ -156,11 +157,11 @@ interface ListText {
 }
 
 const BRANCH_TEXT: ListText = {
-  manageTitle: "Quản lý chi nhánh",
-  addLabel: "Thêm chi nhánh",
-  placeholder: "Tên chi nhánh",
-  deleteTitle: "Xóa chi nhánh",
-  noun: "chi nhánh",
+  manageTitle: "Quản lý cơ sở",
+  addLabel: "Thêm cơ sở",
+  placeholder: "Tên cơ sở",
+  deleteTitle: "Xóa cơ sở",
+  noun: "cơ sở",
 };
 
 type NameCheck = { ok: true; name: string } | { ok: false; error: string };
@@ -488,12 +489,12 @@ function TaskFormDialog({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <div className="flex h-5 items-center justify-between">
-              <Label className="whitespace-nowrap">Chi nhánh</Label>
-              <ManageLink onClick={() => onManage("BRANCH")}>+ Thêm / xóa chi nhánh</ManageLink>
+              <Label className="whitespace-nowrap">Cơ sở</Label>
+              <ManageLink onClick={() => onManage("BRANCH")}>+ Thêm / xóa cơ sở</ManageLink>
             </div>
             <Select value={branchId} onValueChange={setBranchId}>
               <SelectTrigger>
-                <SelectValue placeholder="Chọn chi nhánh" />
+                <SelectValue placeholder="Chọn cơ sở" />
               </SelectTrigger>
               <SelectContent>
                 {sortedBranches(branches).map((b) => (
@@ -588,6 +589,7 @@ function TaskFormDialog({
 }
 
 export function TasksPage() {
+  const isMobile = useIsMobile();
   const { data: employees } = useEmployees(EMPLOYEE_KIND.ASSIGNEE);
   const { data: branches } = useTaskBranches();
   const updateTask = useUpdateTask();
@@ -618,6 +620,32 @@ export function TasksPage() {
   const pendingCount = list.filter((t) => t.status === TASK_STATUS.PENDING).length;
   const doneCount = list.length - pendingCount;
 
+  const renderStatus = (t: TaskSummary) => (
+    <div onClick={(e) => e.stopPropagation()}>
+      <Select
+        value={t.status}
+        disabled={updateTask.isPending}
+        onValueChange={(v) => updateTask.mutate({ id: t.id, input: { status: v as TaskStatus } })}
+      >
+        <SelectTrigger className={cn("h-8 w-[165px] text-xs font-medium touch:h-10", STATUS_TRIGGER_CLASS[t.status])}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.values(TASK_STATUS).map((s) => (
+            <SelectItem key={s} value={s}>
+              {STATUS_LABELS[s]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
+  const openEdit = (t: TaskSummary) => {
+    setEditing(t);
+    setFormOpen(true);
+  };
+
   const columns: ColumnDef<TaskSummary, unknown>[] = [
     { id: "createdAt", header: "Ngày giao", cell: ({ row }) => formatDateTime(row.original.createdAt) },
     {
@@ -625,7 +653,7 @@ export function TasksPage() {
       header: "Tên công việc",
       cell: ({ row }) => <span className="block max-w-[260px] truncate font-medium">{row.original.title}</span>,
     },
-    { id: "branch", header: "Chi nhánh", cell: ({ row }) => row.original.branchName ?? "" },
+    { id: "branch", header: "Cơ sở", cell: ({ row }) => row.original.branchName ?? "" },
     {
       id: "description",
       header: "Nội dung",
@@ -661,26 +689,7 @@ export function TasksPage() {
       header: "Trạng thái",
       cell: ({ row }) => {
         const t = row.original;
-        return (
-          <div onClick={(e) => e.stopPropagation()}>
-            <Select
-              value={t.status}
-              disabled={updateTask.isPending}
-              onValueChange={(v) => updateTask.mutate({ id: t.id, input: { status: v as TaskStatus } })}
-            >
-              <SelectTrigger className={cn("h-8 w-[165px] text-xs font-medium", STATUS_TRIGGER_CLASS[t.status])}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.values(TASK_STATUS).map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {STATUS_LABELS[s]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        );
+        return renderStatus(t);
       },
     },
     {
@@ -718,12 +727,12 @@ export function TasksPage() {
         title="Quản lý công việc"
         description="Giao việc và theo dõi công việc hằng ngày"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-md:w-full">
             <Button variant="outline" className="gap-1.5" onClick={() => setManager(EMPLOYEE_KIND.ASSIGNEE)}>
               <Users className="h-4 w-4" /> Nhân viên
             </Button>
             <Button
-              className="gap-1.5"
+              className="gap-1.5 max-md:flex-1"
               onClick={() => {
                 setEditing(null);
                 setFormOpen(true);
@@ -735,9 +744,9 @@ export function TasksPage() {
         }
       />
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="my-3 flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2 md:mt-0">
         <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
-          <SelectTrigger className="w-[170px]">
+          <SelectTrigger className="bg-card md:w-[170px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -750,14 +759,14 @@ export function TasksPage() {
           </SelectContent>
         </Select>
         {preset === "custom" && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-md:col-span-2">
             <DatePicker value={customFrom} onChange={setCustomFrom} className="w-[130px]" />
             <span className="text-sm text-muted-foreground">-</span>
             <DatePicker value={customTo} onChange={setCustomTo} className="w-[130px]" />
           </div>
         )}
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as "all" | TaskStatus)}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="bg-card md:w-[180px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -770,7 +779,7 @@ export function TasksPage() {
           </SelectContent>
         </Select>
         <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
-          <SelectTrigger className="w-[170px]">
+          <SelectTrigger className="bg-card md:w-[170px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -783,11 +792,11 @@ export function TasksPage() {
           </SelectContent>
         </Select>
         <Select value={branchFilter} onValueChange={setBranchFilter}>
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger className="bg-card md:w-[160px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả chi nhánh</SelectItem>
+            <SelectItem value="all">Tất cả cơ sở</SelectItem>
             {sortedBranches(branches).map((b) => (
               <SelectItem key={b.id} value={b.id}>
                 {b.name}
@@ -795,7 +804,7 @@ export function TasksPage() {
             ))}
           </SelectContent>
         </Select>
-        <div className="ml-auto flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-2 text-sm max-md:col-span-2 max-md:text-xs md:ml-auto">
           <span className="rounded-full bg-amber-50 px-3 py-1 font-medium text-amber-700">
             Chưa hoàn thành: {pendingCount}
           </span>
@@ -812,11 +821,25 @@ export function TasksPage() {
         emptyMessage="Chưa có công việc nào"
         onRowClick={(row) => setExpandedId((prev) => (prev === row.id ? null : row.id))}
         isRowSelected={(row) => row.id === expandedId}
+        renderCard={(t) => (
+          <div>
+            <p className="text-[15px] font-medium leading-snug">{t.title}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {[t.assigneeName, t.branchName, formatDateTime(t.createdAt)].filter(Boolean).join(" · ")}
+            </p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="text-xs">
+                <Countdown dueAt={t.dueAt} done={t.status === TASK_STATUS.DONE} completedAt={t.completedAt} />
+              </div>
+              {renderStatus(t)}
+            </div>
+          </div>
+        )}
         renderExpandedRow={(row) => (
-          <Card className="shadow-none">
-            <CardContent className="space-y-3 p-4 text-sm">
+          <Card className="shadow-none max-md:border-0">
+            <CardContent className="space-y-3 p-4 text-sm max-md:p-0">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Nội dung chi tiết</p>
+                <p className="text-xs font-medium text-muted-foreground">Nội dung chi tiết</p>
                 <p className="mt-1 whitespace-pre-wrap">{row.description || "Không có nội dung"}</p>
               </div>
               <AttachmentGallery attachments={row.attachments} />
@@ -824,7 +847,23 @@ export function TasksPage() {
                 <span>Giao lúc: {formatDateTime(row.createdAt)}</span>
                 {row.dueAt && <span>Hạn hoàn thành: {formatDateTime(row.dueAt)}</span>}
                 {row.completedAt && <span>Hoàn thành lúc: {formatDateTime(row.completedAt)}</span>}
+                <span>Người giao: {row.assignerName}</span>
               </div>
+              {isMobile && (
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={() => openEdit(row)}>
+                    <Pencil className="h-4 w-4" /> Sửa
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1.5 text-destructive hover:text-destructive"
+                    onClick={() => setDeleting(row)}
+                  >
+                    <Trash2 className="h-4 w-4" /> Xóa
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

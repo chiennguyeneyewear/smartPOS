@@ -67,8 +67,8 @@ export function BranchesPage() {
   });
 
   const columns: ColumnDef<BranchSummary, any>[] = [
-    { accessorKey: "name", header: "Tên chi nhánh", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
-    { accessorKey: "code", header: "Mã chi nhánh" },
+    { accessorKey: "name", header: "Tên cơ sở", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
+    { accessorKey: "code", header: "Mã cơ sở" },
     { accessorKey: "address", header: "Địa chỉ (in trên hóa đơn)", cell: ({ getValue }) => getValue() || "Chưa có" },
     { accessorKey: "phone", header: "Điện thoại (in trên hóa đơn)", cell: ({ getValue }) => getValue() || "Chưa có" },
     {
@@ -92,33 +92,53 @@ export function BranchesPage() {
   return (
     <div>
       <PageHeader
-        title="Cửa hàng"
-        description="Thông tin chi nhánh hiển thị trên hóa đơn in"
+        title="Cơ sở"
+        description="Thông tin cơ sở hiển thị trên hóa đơn in"
         actions={
           <Button onClick={openCreateDialog} className="gap-1.5">
-            <Plus className="h-4 w-4" /> Thêm chi nhánh
+            <Plus className="h-4 w-4" /> Thêm cơ sở
           </Button>
         }
       />
 
-      <DataTable columns={columns} data={branches ?? []} isLoading={isLoading} emptyMessage="Chưa có chi nhánh" />
+      <DataTable
+        columns={columns}
+        data={branches ?? []}
+        isLoading={isLoading}
+        emptyMessage="Chưa có cơ sở"
+        renderCard={(b) => (
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[15px] font-medium">
+                {b.name} <span className="text-xs font-normal text-muted-foreground">{b.code}</span>
+              </p>
+              {b.isActive ? <Badge variant="success">Hoạt động</Badge> : <Badge variant="secondary">Ngừng hoạt động</Badge>}
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{b.address || "Chưa có địa chỉ"}</p>
+            <p className="text-sm text-muted-foreground">{b.phone || "Chưa có số điện thoại"}</p>
+            <Button variant="outline" size="sm" className="mt-2 w-full gap-1.5" onClick={() => openEditDialog(b)}>
+              <Pencil className="h-3.5 w-3.5" /> Sửa thông tin in hóa đơn
+            </Button>
+          </div>
+        )}
+      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{isEditing ? `Sửa thông tin — ${editingBranch?.name}` : "Thêm chi nhánh"}</DialogTitle>
+            <DialogTitle>{isEditing ? `Sửa thông tin — ${editingBranch?.name}` : "Thêm cơ sở"}</DialogTitle>
           </DialogHeader>
           <form className="space-y-4" onSubmit={onSubmit}>
             <div className="space-y-1.5">
-              <Label>Tên chi nhánh</Label>
+              <Label>Tên cơ sở</Label>
               <Input {...register("name", { required: true })} />
               {errors.name && <p className="text-xs text-destructive">Bắt buộc</p>}
             </div>
             <div className="space-y-1.5">
-              <Label>Mã chi nhánh</Label>
+              <Label>Mã cơ sở</Label>
               <Input {...register("code", { required: true })} disabled={isEditing} />
               {errors.code && <p className="text-xs text-destructive">Bắt buộc</p>}
-              {isEditing && <p className="text-xs text-muted-foreground">Không thể đổi mã chi nhánh</p>}
+              {isEditing && <p className="text-xs text-muted-foreground">Không thể đổi mã cơ sở</p>}
             </div>
             <div className="space-y-1.5">
               <Label>Địa chỉ (in trên hóa đơn)</Label>
@@ -126,17 +146,17 @@ export function BranchesPage() {
             </div>
             <div className="space-y-1.5">
               <Label>Số điện thoại (in trên hóa đơn)</Label>
-              <Input {...register("phone")} placeholder="VD: 0901 234 567" />
+              <Input type="tel" {...register("phone")} placeholder="VD: 0901 234 567" />
             </div>
             {isEditing && (
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
-                Chi nhánh đang hoạt động
+                Cơ sở đang hoạt động
               </label>
             )}
             <DialogFooter>
               <Button type="submit" disabled={isPending}>
-                {isPending ? "Đang lưu..." : "Lưu chi nhánh"}
+                {isPending ? "Đang lưu..." : "Lưu cơ sở"}
               </Button>
             </DialogFooter>
           </form>
