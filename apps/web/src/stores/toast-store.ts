@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { newId } from "@/lib/new-id";
 
 export interface ToastMessage {
   id: string;
@@ -16,7 +17,7 @@ interface ToastState {
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   push: (toast) => {
-    const id = crypto.randomUUID();
+    const id = newId();
     set((state) => ({ toasts: [...state.toasts, { ...toast, id }] }));
     setTimeout(() => {
       set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }));

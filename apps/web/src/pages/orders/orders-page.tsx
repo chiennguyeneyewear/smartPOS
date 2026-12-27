@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Ban, Search, SlidersHorizontal, X } from "lucide-react";
 import { hasValidCustomerNoteForDate, type TransferAccount } from "@smartpos/shared";
@@ -18,6 +18,7 @@ import { useSearchDropdown } from "@/hooks/use-search-dropdown";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 import { paymentLabel } from "@/lib/payment";
+import { amountStillOwed } from "@/lib/invoice-owed";
 import { PERIOD_PRESET_OPTIONS, formatPeriodLabel, getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
 import { useReportBranchId } from "@/hooks/use-report-branch-id";
 import { mergeSameProductItems, type ReceiptData } from "@/stores/print-receipt-store";
@@ -39,11 +40,6 @@ const PAY_METHODS: { value: PayMethod; label: string }[] = [
 ];
 // "Ghi nợ" is no longer a filter option, but old invoices may still carry it, so it keeps its label.
 const PAY_LABEL = { ...Object.fromEntries(PAY_METHODS.map((m) => [m.value, m.label])), DEBT: "Ghi nợ" } as Record<PayMethod, string>;
-
-// What a partly paid invoice still has to collect.
-function amountStillOwed(inv: InvoiceListItem): number {
-  return Math.max(0, inv.totalAmount - inv.depositAmount - inv.payments.reduce((s, p) => s + p.amount, 0));
-}
 
 // The periods worth a one-tap button on a phone; everything else is under "Bộ lọc".
 const QUICK_PERIODS: PeriodPreset[] = ["today", "yesterday", "this_week", "this_month", "last_month"];
@@ -119,10 +115,16 @@ export function OrdersPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const isMobile = useIsMobile();
   // Arriving from a notification: show just that invoice.
+  const { key: visit } = useLocation(); // tapping the same notification again applies it again
   const wantedCode = searchParams.get("q");
   const wantedDay = searchParams.get("day");
   useEffect(() => {
     if (!wantedCode) return;
+    // filters left on from before must not hide the invoice that was asked for
+    setSellerId("all");
+    setPayMethods(new Set(PAY_METHODS.map((m) => m.value)));
+    setShowCompleted(true);
+    setShowCancelled(true);
     if (wantedDay) {
       setCustomFrom(wantedDay);
       setCustomTo(wantedDay);
@@ -133,7 +135,7 @@ export function OrdersPage() {
       setCodeQuery(wantedCode);
       setAppliedQuery({ code: wantedCode, product: "", customer: "" });
     }
-  }, [wantedCode, wantedDay]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [wantedCode, wantedDay, visit]); // eslint-disable-line react-hooks/exhaustive-deps
   const { open: searchOpen, openNow: openSearch, closeSoon: closeSearchSoon, closeNow: closeSearchNow } =
     useSearchDropdown();
 
@@ -558,12 +560,38 @@ export function OrdersPage() {
             <p className="mt-0.5 text-2xl font-semibold tabular-nums">{formatCurrency(total)}</p>
             {byMethod.length > 0 && (
               <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 border-t pt-2">
-                {byMethod.map((m) => (
-                  <p key={m.value} className="flex flex-col text-xs text-muted-foreground">
-                    {m.label}
-                    <span className="text-sm font-medium tabular-nums text-foreground">{formatCurrency(m.amount)}</span>
-                  </p>
-                ))}
+                {byMethod.map((m) => {
+                  const body = (
+                    <>
+                      {m.label}
+                      <span className="text-sm font-medium tabular-nums text-foreground">{formatCurrency(m.amount)}</span>
+                    </>
+                  );
+                  // the two that still need someone to act: tap to list just those, tap again for all
+                  if (m.value !== "PENDING" && m.value !== "PARTIAL") {
+                    return (
+                      <p key={m.value} className="flex flex-col text-xs text-muted-foreground">
+                        {body}
+                      </p>
+                    );
+                  }
+                  const only = payMethods.size === 1 && payMethods.has(m.value);
+                  return (
+                    <button
+                      key={m.value}
+                      type="button"
+                      aria-pressed={only}
+                      onClick={() => setPayMethods(new Set(only ? PAY_METHODS.map((p) => p.value) : [m.value]))}
+                      className={cn(
+                        "relative -mx-2 flex flex-col rounded-lg border border-transparent bg-amber-50 px-2 py-1 text-left text-xs text-muted-foreground",
+                        only && "border-amber-500",
+                      )}
+                    >
+                      {body}
+                      <span className="absolute right-2 top-1 text-amber-800">{only ? "Bỏ lọc" : "Lọc"}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -651,11 +679,30 @@ export function OrdersPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
             <span className="flex flex-wrap items-center gap-x-3">
               <span>{periodLabel}</span>
-              {byMethod.map((m) => (
-                <span key={m.value}>
-                  {m.label}: <span className="font-medium text-foreground">{formatCurrency(m.amount)}</span>
-                </span>
-              ))}
+              {byMethod.map((m) => {
+                const body = (
+                  <>
+                    {m.label}: <span className="font-medium text-foreground">{formatCurrency(m.amount)}</span>
+                  </>
+                );
+                if (m.value !== "PENDING" && m.value !== "PARTIAL") return <span key={m.value}>{body}</span>;
+                const only = payMethods.size === 1 && payMethods.has(m.value);
+                return (
+                  <button
+                    key={m.value}
+                    type="button"
+                    aria-pressed={only}
+                    title={only ? "Hiện lại mọi đơn" : "Chỉ xem các đơn này"}
+                    onClick={() => setPayMethods(new Set(only ? PAY_METHODS.map((p) => p.value) : [m.value]))}
+                    className={cn(
+                      "rounded-md border border-transparent bg-amber-50 px-1.5 hover:border-amber-400",
+                      only && "border-amber-500",
+                    )}
+                  >
+                    {body}
+                  </button>
+                );
+              })}
             </span>
             <div className="flex items-center gap-3">
               {isAdmin && selectedIds.size > 0 && (

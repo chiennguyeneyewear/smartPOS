@@ -85,8 +85,8 @@ export function InvoiceNotifications() {
           <DropdownMenuItem
             key={inv.id}
             className="flex flex-col items-start gap-0.5 touch:py-2.5"
-            // the day goes along, so an invoice from before this month is still found
-            onSelect={() => navigate(`/orders?q=${inv.code}&day=${new Date(inv.completedAt ?? inv.createdAt).toLocaleDateString("sv-SE")}`)}
+            // the day goes along, so an invoice from before this month is still found (the list filters by creation day)
+            onSelect={() => navigate(`/orders?q=${inv.code}&day=${new Date(inv.createdAt).toLocaleDateString("sv-SE")}`)}
           >
             <span className="flex w-full items-baseline justify-between gap-3 text-sm">
               <span className="min-w-0 truncate">

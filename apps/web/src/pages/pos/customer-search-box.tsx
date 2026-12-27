@@ -5,6 +5,7 @@ import { useCustomerSearch } from "@/features/customers/hooks";
 import { useSearchDropdown } from "@/hooks/use-search-dropdown";
 import { Input } from "@/components/ui/input";
 import { CustomerDetailDialog } from "@/components/shared/customer-detail-dialog";
+import { CustomerDue } from "./customer-due";
 
 interface CustomerSearchBoxProps {
   customer?: CustomerSummary;
@@ -25,15 +26,18 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
   if (customer) {
     return (
       <div className="flex items-center justify-between rounded-md border bg-accent/40 px-3 py-2 text-sm">
-        <button
-          type="button"
-          onClick={() => setDetailOpen(true)}
-          className="text-left hover:underline"
-          title="Xem thông tin khách hàng"
-        >
-          <p className="font-medium text-primary">{customer.name}</p>
-          <p className="text-xs text-muted-foreground">{customer.phone}</p>
-        </button>
+        <div className="min-w-0">
+          <button
+            type="button"
+            onClick={() => setDetailOpen(true)}
+            className="block text-left hover:underline"
+            title="Xem thông tin khách hàng"
+          >
+            <p className="font-medium text-primary">{customer.name}</p>
+            <p className="text-xs text-muted-foreground">{customer.phone}</p>
+          </button>
+          <CustomerDue customer={customer} onOpenDetail={() => setDetailOpen(true)} />
+        </div>
         <button
           type="button"
           aria-label="Bỏ khách hàng"

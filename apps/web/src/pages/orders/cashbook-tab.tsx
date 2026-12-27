@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/shared/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/stores/toast-store";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOpenBalances, usePaymentsOnDay } from "@/features/sales/hooks";
 import type { OpenBalanceLine } from "@/features/sales/api";
@@ -217,6 +217,36 @@ export function CashbookTab({
           </button>
         ))}
       </div>
+
+      {/* the sheet is as wide as paper: on a phone, the end-of-day numbers are repeated here at a readable size */}
+      {face === "front" && !isLoading && (
+        <div className="rounded-lg border bg-card p-4 md:hidden">
+          <p className="text-xs text-muted-foreground">Tổng tiền bàn giao</p>
+          <p className="text-2xl font-semibold tabular-nums">{formatCurrency(handover)}</p>
+          {(data?.pending.length ?? 0) > 0 && (
+            <p className="mt-1 text-xs text-amber-800">
+              Đang gồm cả {data?.pending.length} hóa đơn chưa ghi nhận tiền, xem danh sách dưới tờ
+            </p>
+          )}
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-3">
+            {(
+              [
+                ["Doanh số", ds],
+                ["Tiền mặt", totalCash],
+                ["Chuyển khoản", totalTransfer],
+                ["Quẹt thẻ", totalCard],
+                ["Khách còn thiếu", totalOwed],
+                ["Chi tiêu", totalExpenses],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-sm font-medium tabular-nums">{formatCurrency(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
 
       {/* the face that is not showing stays on the page, just out of sight, so "Tải ảnh" / "In" still output both */}
       <div className={cn("overflow-x-auto", face !== "front" && OFF_SCREEN)} aria-hidden={face !== "front"}>

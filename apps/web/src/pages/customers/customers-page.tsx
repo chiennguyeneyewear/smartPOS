@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Phone, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, MessageCircle, Phone, Plus, Search, Trash2, Upload } from "lucide-react";
 import type { CustomerSummary } from "@smartpos/shared";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable } from "@/components/shared/data-table";
@@ -71,6 +71,19 @@ function CustomerCard({ customer }: { customer: CustomerSummary }) {
           </span>
         )}
       </div>
+      {/* Zalo opens a chat from a mobile number (10 digits starting with 0) */}
+      {customer.phone && /^0\d{9}$/.test(customer.phone.replace(/\D/g, "")) && (
+        <a
+          href={`https://zalo.me/${customer.phone.replace(/\D/g, "")}`}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`Nhắn Zalo cho ${customer.name}`}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-primary"
+        >
+          <MessageCircle className="h-4 w-4" />
+        </a>
+      )}
       {customer.phone && (
         <a
           href={`tel:${customer.phone}`}

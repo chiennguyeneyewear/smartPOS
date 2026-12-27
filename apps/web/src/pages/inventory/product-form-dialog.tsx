@@ -94,7 +94,6 @@ function Field({ label, children, action }: { label: string; children: ReactNode
 
 const numberInputClass = "text-right";
 
-// Digits shown with thousands commas ("3,000,000"); the parent keeps the plain string ("3000000").
 // Money is grouped with dots ("1.250.000"). Quantities are not grouped and take a decimal comma, which is
 // what a Vietnamese phone keyboard types. The stored text always uses a plain "." for the decimal part.
 function formatThousands(raw: string, decimal?: boolean): string {

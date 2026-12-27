@@ -32,6 +32,23 @@ function useLineActions(tab: PosTab) {
   };
 }
 
+// One seller per line is required. When the same person sold everything, this saves picking them again on each
+// line; it only fills the empty ones and only when asked, since sales are credited by this.
+function FillSellers({ tab, line }: { tab: PosTab; line: CartLine }) {
+  const setLineSeller = usePosStore((s) => s.setLineSeller);
+  const empty = tab.items.filter((l) => !l.sellerId);
+  if (empty.length === 0 || tab.items.find((l) => l.sellerId)?.lineId !== line.lineId) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => empty.forEach((l) => setLineSeller(tab.id, l.lineId, line.sellerId))}
+      className="shrink-0 rounded-md px-1.5 py-1 text-xs font-medium text-primary hover:bg-primary/5 touch:py-2 touch:text-[13px]"
+    >
+      Chọn cho {empty.length} món còn lại
+    </button>
+  );
+}
+
 function FitterBlock({ tab }: { tab: PosTab }) {
   const setFitter = usePosStore((s) => s.setFitter);
   return <StaffSelect label="Người đo mắt *" value={tab.fitterId} onChange={(staffId) => setFitter(tab.id, staffId)} />;
@@ -113,6 +130,7 @@ export function CartPanel({ tab }: CartPanelProps) {
               <div className="mt-1.5 flex items-center gap-1.5 pl-6">
                 <span className="shrink-0 text-xs text-muted-foreground">Người bán</span>
                 <InlineStaffSelect value={line.sellerId} onChange={(staffId) => actions.setSeller(line, staffId)} />
+                <FillSellers tab={tab} line={line} />
               </div>
             </div>
           );
@@ -225,6 +243,7 @@ export function MobileCart({ tab, onBrowse }: CartPanelProps & { onBrowse: () =>
               <span className="w-20 shrink-0 text-[13px] text-muted-foreground">Người bán</span>
               <InlineStaffSelect value={line.sellerId} onChange={(staffId) => actions.setSeller(line, staffId)} />
             </div>
+            <FillSellers tab={tab} line={line} />
           </div>
         );
       })}

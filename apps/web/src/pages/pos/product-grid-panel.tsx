@@ -133,9 +133,9 @@ export function ProductPicker({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {chips}
       {/* the scrollbar's room is always kept: otherwise it appears after the first sale line, a column drops
           and the tiles move under the cashier's finger */}
-      {chips}
       <div className="min-h-0 flex-1 overflow-auto bg-muted/50 p-2 [scrollbar-gutter:stable]">
         {status}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(116px,1fr))] gap-2">

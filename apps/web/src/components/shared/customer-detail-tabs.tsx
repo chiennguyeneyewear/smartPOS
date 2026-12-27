@@ -10,6 +10,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { DataTable } from "@/components/shared/data-table";
 import { CustomerForm } from "@/components/shared/customer-form";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { amountStillOwed } from "@/lib/invoice-owed";
+import { useAuthStore } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 
 const historyColumns: ColumnDef<InvoiceListItem, any>[] = [
@@ -140,6 +142,10 @@ function CustomerInfoForm({ customerId, onSaved }: { customerId: string; onSaved
 export function CustomerDetailTabs({ customerId, onSaved }: { customerId: string; onSaved?: () => void }) {
   const { data: invoices, isLoading: invoicesLoading } = useInvoices({ customerId });
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const isAdmin = useAuthStore((s) => s.user?.role === "admin");
+  const bought = (invoices ?? []).filter((inv) => inv.status === "COMPLETED");
+  const boughtTotal = bought.reduce((sum, inv) => sum + inv.totalAmount, 0);
+  const owed = bought.filter((inv) => inv.paymentStatus === "PARTIAL").reduce((sum, inv) => sum + amountStillOwed(inv), 0);
 
   return (
     <Tabs defaultValue="info">
@@ -154,6 +160,19 @@ export function CustomerDetailTabs({ customerId, onSaved }: { customerId: string
 
       <TabsContent value="history">
         <div className="pt-2">
+          {bought.length > 0 && (
+            <p className="mb-2 flex flex-wrap items-baseline gap-x-3 text-sm text-muted-foreground">
+              <span>
+                {bought.length} hóa đơn{!isAdmin && " bạn lập"} ·{" "}
+                <span className="font-medium tabular-nums text-foreground">{formatCurrency(boughtTotal)}</span>
+              </span>
+              {owed > 0 && (
+                <span className="font-medium text-amber-800">
+                  Còn thu <span className="tabular-nums">{formatCurrency(owed)}</span>
+                </span>
+              )}
+            </p>
+          )}
           <DataTable
             columns={historyColumns}
             data={invoices ?? []}
