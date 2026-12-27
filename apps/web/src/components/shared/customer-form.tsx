@@ -32,30 +32,31 @@ export function CustomerForm({ form, code, onSubmit, onCancel, submitting, submi
         onSubmit();
       }}
     >
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="font-bold">Mã khách hàng</Label>
+            <Label>Mã khách hàng</Label>
             <Input value={code ?? "Tự động"} disabled className={cn(lineInputClass, "text-muted-foreground")} />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="font-bold">Tên khách hàng</Label>
-            <Input autoFocus className={lineInputClass} {...register("name")} />
+            <Label>Tên khách hàng</Label>
+            {/* only a new customer grabs the keyboard; opening an existing one is usually just to look */}
+            <Input autoFocus={!code} className={lineInputClass} {...register("name")} />
             {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-            <Input className={lineInputClass} {...register("name2")} />
+            <Input className={lineInputClass} placeholder="Tên khác (không bắt buộc)" {...register("name2")} />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="font-bold">Điện thoại</Label>
-            <Input className={lineInputClass} {...register("phone")} />
+            <Label>Điện thoại</Label>
+            <Input type="tel" className={lineInputClass} {...register("phone")} />
             {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
-            <Input className={lineInputClass} {...register("phone2")} />
+            <Input type="tel" className={lineInputClass} placeholder="Số thứ hai (không bắt buộc)" {...register("phone2")} />
           </div>
         </div>
 
         <div className="flex flex-col space-y-1.5">
-          <Label className="font-bold">Ghi chú</Label>
+          <Label>Ghi chú</Label>
           <Textarea {...register("note")} className="flex-1 resize-none" />
         </div>
       </div>

@@ -2,8 +2,19 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/stores/auth-store";
 import { SESSION_ENDED_MESSAGE } from "@/lib/session-message";
 
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1";
+
+// On the live site the API is on another domain, so the sign-in cookie counts as "third-party": iPhone
+// Safari throws it away, and the session would end as soon as the 15-minute access token expires. Sending
+// only the sign-in calls through this site's own address (vercel.json forwards them) keeps it first-party.
+// Always a full address, so axios never glues it onto the API base address.
+export const AUTH_URL = new URL(
+  window.location.hostname.endsWith(".vercel.app") ? "/api/v1/auth" : `${API_URL}/auth`,
+  window.location.origin,
+).href;
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1",
+  baseURL: API_URL,
   withCredentials: true,
 });
 
@@ -23,7 +34,7 @@ let refreshPromise: Promise<string | null> | null = null;
 async function refreshAccessToken(): Promise<string | null> {
   try {
     const response = await axios.post(
-      `${apiClient.defaults.baseURL}/auth/refresh`,
+      `${AUTH_URL}/refresh`,
       {},
       { withCredentials: true },
     );

@@ -1,5 +1,5 @@
 import type { CurrentUser, LoginInput } from "@smartpos/shared";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, AUTH_URL } from "@/lib/api-client";
 
 export interface LoginResponse {
   accessToken: string;
@@ -7,12 +7,12 @@ export interface LoginResponse {
 }
 
 export async function loginRequest(input: LoginInput): Promise<LoginResponse> {
-  const { data } = await apiClient.post<LoginResponse>("/auth/login", input);
+  const { data } = await apiClient.post<LoginResponse>(`${AUTH_URL}/login`, input);
   return data;
 }
 
 export async function logoutRequest(): Promise<void> {
-  await apiClient.post("/auth/logout");
+  await apiClient.post(`${AUTH_URL}/logout`);
 }
 
 export async function fetchCurrentUser(): Promise<CurrentUser> {

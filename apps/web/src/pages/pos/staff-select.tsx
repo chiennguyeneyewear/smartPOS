@@ -39,7 +39,7 @@ export function StaffSelect({
           }
           onChange(e.target.value || null);
         }}
-        className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
+        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm touch:h-11"
       >
         <option value="">Chưa chọn</option>
         {staff?.map((s) => (
@@ -69,7 +69,7 @@ export function InlineStaffSelect({
     <select
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value || null)}
-      className="h-6 shrink-0 rounded border border-input bg-background px-1.5 text-xs"
+      className="h-7 min-w-0 rounded-md border border-input bg-background px-1.5 text-xs touch:h-10 touch:flex-1"
     >
       <option value="">Chưa chọn</option>
       {staff?.map((s) => (

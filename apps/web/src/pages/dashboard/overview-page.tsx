@@ -337,7 +337,7 @@ export function OverviewPage() {
           </SelectContent>
         </Select>
       )}
-      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
+      <div className="scrollbar-none flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1 max-md:w-full max-md:flex-nowrap max-md:overflow-x-auto">
         {PERIODS.map((p) => (
           <button
             key={p.value}
@@ -345,7 +345,7 @@ export function OverviewPage() {
             aria-pressed={preset === p.value}
             onClick={() => setPreset(p.value)}
             className={cn(
-              "h-7 whitespace-nowrap rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "h-7 shrink-0 whitespace-nowrap rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch:h-9",
               preset === p.value && "bg-background text-foreground shadow-sm",
             )}
           >
@@ -356,7 +356,7 @@ export function OverviewPage() {
           <SelectTrigger
             aria-label="Kỳ khác"
             className={cn(
-              "h-7 w-auto gap-1 rounded-md border-0 bg-transparent px-3 text-[13px] font-medium text-muted-foreground shadow-none",
+              "h-7 w-auto shrink-0 gap-1 rounded-md border-0 bg-transparent px-3 text-[13px] font-medium text-muted-foreground shadow-none touch:h-9",
               MORE_PERIODS.some((p) => p.value === preset) && "bg-background text-foreground shadow-sm",
             )}
           >
@@ -376,17 +376,17 @@ export function OverviewPage() {
 
 
   return (
-    <div className="-m-4 min-h-[calc(100%+2rem)] bg-muted/50 p-4 md:p-5">
+    <div>
       {slot && createPortal(filters, slot)}
       <div className="mx-auto max-w-[1440px] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold leading-7">Tổng quan</h1>
+            <h1 className="text-xl font-semibold leading-7 max-md:hidden">Tổng quan</h1>
             <p className="text-[13px] leading-5 text-muted-foreground">
               {scopeName} · {periodText}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full">
             {!slot && filters}
             {preset === "compare" && (
               <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ export function OverviewPage() {
             )}
             <Link
               to="/orders"
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 max-md:hidden"
             >
               Quản lý đơn hàng
               <ArrowRight className="h-4 w-4" />

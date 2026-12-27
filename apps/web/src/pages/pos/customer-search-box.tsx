@@ -34,7 +34,12 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
           <p className="font-medium text-primary">{customer.name}</p>
           <p className="text-xs text-muted-foreground">{customer.phone}</p>
         </button>
-        <button onClick={() => onSelect(undefined)} className="text-muted-foreground hover:text-foreground">
+        <button
+          type="button"
+          aria-label="Bỏ khách hàng"
+          onClick={() => onSelect(undefined)}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground touch:h-10 touch:w-10"
+        >
           <X className="h-4 w-4" />
         </button>
         <CustomerDetailDialog
@@ -59,13 +64,13 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
             }}
             onFocus={openNow}
             onBlur={() => closeSoon()}
-            placeholder="Tìm khách hàng (F4)"
+            placeholder="Tìm khách theo tên, số điện thoại"
             className="pl-8"
           />
         </div>
         <button
           onClick={() => onRequestQuickAdd(search)}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border text-muted-foreground hover:bg-accent"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border text-muted-foreground hover:bg-accent touch:h-11 touch:w-11"
           title="Thêm khách hàng mới"
         >
           <Plus className="h-4 w-4" />
@@ -82,7 +87,7 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
                   setSearch("");
                   closeNow();
                 }}
-                className="flex w-full flex-col items-start px-3 py-2 text-left text-sm hover:bg-accent"
+                className="flex w-full flex-col items-start px-3 py-2 text-left text-sm hover:bg-accent touch:py-3"
               >
                 <span className="font-medium">{c.name}</span>
                 <span className="text-xs text-muted-foreground">{c.phone}</span>

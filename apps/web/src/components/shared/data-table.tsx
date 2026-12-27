@@ -5,6 +5,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
 
 interface DataTableProps<TData> {
@@ -20,6 +21,8 @@ interface DataTableProps<TData> {
   renderExpandedRow?: (row: TData) => ReactNode;
   // Tighter cell padding, for tables that have to fit many columns without a sideways scrollbar.
   compact?: boolean;
+  // How one row looks on a phone. With it, narrow screens get a list of cards instead of a sideways-scrolling table.
+  renderCard?: (row: TData) => ReactNode;
   // Adds a checkbox column (header checkbox toggles every currently-rendered row, e.g. for bulk delete).
   // Independent of isRowSelected/onRowClick, which still drive the inline row-expansion highlight.
   selection?: {
@@ -39,8 +42,11 @@ export function DataTable<TData>({
   isRowSelected,
   renderExpandedRow,
   compact,
+  renderCard,
   selection,
 }: DataTableProps<TData>) {
+  const isMobile = useIsMobile();
+  const asCards = isMobile && !!renderCard;
   const table = useReactTable({ data, columns, getCoreRowModel: getCoreRowModel() });
 
   // The table can be wider than its scroll container; expanded rows are pinned to the
@@ -55,10 +61,52 @@ export function DataTable<TData>({
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [asCards]);
+
+  if (asCards) {
+    return (
+      <ul className="space-y-2">
+        {isLoading && <li className="p-6 text-center text-sm text-muted-foreground">Đang tải dữ liệu...</li>}
+        {!isLoading && data.length === 0 && (
+          <li className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
+            {emptyMessage ?? "Không có dữ liệu"}
+          </li>
+        )}
+        {!isLoading &&
+          table.getRowModel().rows.map((row) => {
+            const selected = isRowSelected?.(row.original) ?? false;
+            const expanded = selected && !!renderExpandedRow;
+            return (
+              <li key={row.id} className={cn("rounded-xl border bg-card", selected && "border-primary")}>
+                <div className="flex items-start">
+                  {selection && (
+                    <label className="flex shrink-0 self-stretch pl-3 pr-1 pt-3.5">
+                      <input
+                        type="checkbox"
+                        checked={selection.isChecked(row.original)}
+                        onChange={() => selection.onToggle(row.original)}
+                      />
+                    </label>
+                  )}
+                  <div
+                    role={onRowClick ? "button" : undefined}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                    className="min-w-0 flex-1 p-3"
+                  >
+                    {renderCard(row.original)}
+                  </div>
+                </div>
+                {expanded && <div className="border-t p-3">{renderExpandedRow!(row.original)}</div>}
+              </li>
+            );
+          })}
+      </ul>
+    );
+  }
 
   return (
-    <div ref={wrapperRef} className="overflow-auto rounded-md border">
+    <div ref={wrapperRef} className="overflow-auto rounded-lg border bg-card">
       <table className="w-full text-sm">
         <thead className="bg-muted/50">
           {table.getHeaderGroups().map((headerGroup) => (
@@ -72,7 +120,7 @@ export function DataTable<TData>({
                 <th
                   key={header.id}
                   className={cn(
-                    "whitespace-nowrap text-left text-sm font-semibold text-muted-foreground",
+                    "whitespace-nowrap text-left text-[13px] font-medium text-muted-foreground",
                     compact ? "px-2.5 py-3" : "p-3",
                   )}
                 >

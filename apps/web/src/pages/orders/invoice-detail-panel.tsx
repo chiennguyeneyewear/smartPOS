@@ -5,6 +5,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { type TransferAccount } from "@smartpos/shared";
 import type { InvoiceListItem } from "@/features/sales/api";
 import { paymentLabel } from "@/lib/payment";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 import { useAuthStore } from "@/stores/auth-store";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -32,9 +33,9 @@ type Tab = "info" | "payments";
 
 function MetaField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline gap-3 text-sm">
-      <span className="w-20 shrink-0 text-muted-foreground">{label}:</span>
-      <span className="min-w-0 truncate">{value}</span>
+    <div className="flex min-w-0 flex-col text-sm sm:flex-row sm:items-baseline sm:gap-3">
+      <span className="shrink-0 text-xs text-muted-foreground sm:w-20 sm:text-sm">{label}</span>
+      <span className="min-w-0 sm:truncate">{value}</span>
     </div>
   );
 }
@@ -90,12 +91,13 @@ export function InvoiceDetailPanel({
   // Exporting and re-printing an invoice are admin-only.
   const isAdmin = useAuthStore((s) => s.user?.role === "admin");
   const [tab, setTab] = useState<Tab>("info");
+  const isMobile = useIsMobile();
   const isCompleted = invoice.status === "COMPLETED";
   const customer = invoice.customer;
 
   const tabClass = (active: boolean) =>
     cn(
-      "-mb-px border-b-2 px-1 pb-2 text-sm font-medium transition-colors",
+      "-mb-px border-b-2 px-1 pb-2 text-sm font-medium transition-colors touch:py-2",
       active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
     );
 
@@ -127,20 +129,43 @@ export function InvoiceDetailPanel({
                 {isCompleted ? "Hoàn thành" : "Đã hủy"}
               </span>
             </div>
-            {customer?.phone && <span className="text-muted-foreground">{customer.phone}</span>}
+            {customer?.phone &&
+              (isMobile ? (
+                <a href={`tel:${customer.phone}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                  Gọi {customer.phone}
+                </a>
+              ) : (
+                <span className="text-muted-foreground">{customer.phone}</span>
+              ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3">
             <MetaField label="Người tạo" value={invoice.createdByName} />
-            <MetaField label="Người bán" value={invoice.createdByName} />
             <MetaField label="Ngày bán" value={formatDateTime(invoice.completedAt ?? invoice.createdAt)} />
             <MetaField label="Kênh bán" value={SALE_MODE_LABELS[invoice.saleMode] ?? invoice.saleMode} />
             <MetaField label="Chi nhánh" value={branchName ?? "—"} />
-            <MetaField label="Bảng giá" value="Bảng giá chung" />
             {invoice.fitterName && <MetaField label="NV đo mắt" value={invoice.fitterName} />}
           </div>
 
-          <div className="overflow-x-auto rounded-md border">
+          {isMobile && (
+            <ul className="divide-y rounded-lg border">
+              {invoice.items.map((item, i) => (
+                <li key={`${item.productId}-${i}`} className="p-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-medium leading-snug">{item.product.name}</p>
+                    <p className="shrink-0 font-semibold tabular-nums">{fmt(item.lineTotal)}</p>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {item.quantity} x {fmt(item.unitPrice)}
+                    {item.discount > 0 && ` · giảm ${fmt(item.discount)}`}
+                    {item.sellerName && ` · Bán: ${item.sellerName}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className={cn("overflow-x-auto rounded-md border", isMobile && "hidden")}>
             <table className="w-full min-w-[640px]">
               <thead className="bg-muted/50">
                 <tr className="text-left text-xs font-semibold text-muted-foreground">
@@ -230,7 +255,7 @@ export function InvoiceDetailPanel({
       ) : (
         <div className="space-y-3">
         <div className="overflow-x-auto rounded-md border">
-          <table className="w-full min-w-[420px]">
+          <table className="w-full sm:min-w-[420px]">
             <thead className="bg-muted/50">
               <tr className="text-left text-xs font-semibold text-muted-foreground">
                 <th className="p-2.5">Thời gian</th>
@@ -281,11 +306,16 @@ export function InvoiceDetailPanel({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 max-md:grid max-md:grid-cols-2">
+        <div className="flex flex-wrap items-center gap-1 max-md:contents">
           {isCompleted && onVoid && (
-            <Button variant="ghost" size="sm" className="gap-1.5" onClick={onVoid}>
-              <Ban className="h-4 w-4" /> Hủy
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 text-destructive hover:text-destructive max-md:border max-md:border-input"
+              onClick={onVoid}
+            >
+              <Ban className="h-4 w-4" /> Hủy đơn
             </Button>
           )}
           {isCompleted && onAddPayment && (
@@ -299,7 +329,7 @@ export function InvoiceDetailPanel({
             </Button>
           )}
           {isAdmin && (
-            <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => exportInvoice(invoice)}>
+            <Button variant="ghost" size="sm" className="gap-1.5 max-md:border max-md:border-input" onClick={() => exportInvoice(invoice)}>
               <FileDown className="h-4 w-4" /> Xuất file
             </Button>
           )}

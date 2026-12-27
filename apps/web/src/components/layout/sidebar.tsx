@@ -1,33 +1,8 @@
 import { NavLink, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard,
-  ShoppingCart,
-  Package,
-  PackageCheck,
-  Wallet,
-  Users,
-  ClipboardList,
-  ListChecks,
-  UserCog,
-  Store,
-  PanelLeft,
-} from "lucide-react";
-import { MENU_ITEMS } from "@smartpos/shared";
+import { Glasses, PanelLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
-
-const NAV_ITEMS = [
-  { to: "/dashboard", label: "Tổng quan", icon: LayoutDashboard, menuKey: MENU_ITEMS.DASHBOARD },
-  { to: "/pos", label: "Bán hàng", icon: ShoppingCart, menuKey: MENU_ITEMS.POS },
-  { to: "/inventory/products", label: "Hàng hóa", icon: Package, menuKey: MENU_ITEMS.PRODUCTS },
-  { to: "/customers", label: "Khách hàng", icon: Users, menuKey: MENU_ITEMS.CUSTOMERS },
-  { to: "/orders", label: "Đơn hàng", icon: ClipboardList, menuKey: MENU_ITEMS.ORDERS },
-  { to: "/preorders", label: "Đặt hàng", icon: PackageCheck, menuKey: MENU_ITEMS.PREORDERS },
-  { to: "/expenses", label: "Chi tiêu", icon: Wallet, menuKey: MENU_ITEMS.EXPENSES },
-  { to: "/tasks", label: "Quản lý công việc", icon: ListChecks, menuKey: MENU_ITEMS.TASKS },
-  { to: "/settings/users", label: "Quản lý người dùng", icon: UserCog, menuKey: MENU_ITEMS.USERS },
-  { to: "/settings/branches", label: "Cửa hàng", icon: Store, menuKey: MENU_ITEMS.BRANCHES },
-] as const;
+import { NAV_ITEMS } from "./nav-items";
 
 // collapsed: chỉ còn cột biểu tượng; tên mục hiện khi rê chuột.
 export function Sidebar({ collapsed, onToggle }: { collapsed?: boolean; onToggle?: () => void }) {
@@ -38,8 +13,8 @@ export function Sidebar({ collapsed, onToggle }: { collapsed?: boolean; onToggle
   return (
     <aside className={cn("flex h-full shrink-0 flex-col border-r bg-card", collapsed ? "w-16" : "w-56")}>
       <div className={cn("flex h-14 items-center gap-2 border-b", collapsed ? "justify-center" : "px-4")}>
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-          S
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <Glasses className="h-5 w-5" strokeWidth={2} />
         </div>
         {!collapsed && <span className="text-sm font-semibold">SmartPOS</span>}
       </div>
@@ -58,7 +33,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed?: boolean; onToggle
                   "flex h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors",
                   collapsed ? "justify-center" : "px-3",
                   isActive || extra
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
                 )
               }

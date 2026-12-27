@@ -45,8 +45,8 @@ export function InvoiceNotifications() {
     queryKey: ["invoice-notifications-poll"],
     queryFn: () => fetchInvoices({ status: "COMPLETED" }),
     enabled: isAdmin,
+    // not while the app is hidden (saves phone battery and data); it catches up within 20 seconds of reopening
     refetchInterval: POLL_INTERVAL_MS,
-    refetchIntervalInBackground: true,
   });
 
   useEffect(() => {

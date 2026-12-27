@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { DataTable } from "@/components/shared/data-table";
 import { CustomerForm } from "@/components/shared/customer-form";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 
 const historyColumns: ColumnDef<InvoiceListItem, any>[] = [
   { accessorKey: "code", header: "Mã hóa đơn" },
@@ -43,6 +44,7 @@ const historyColumns: ColumnDef<InvoiceListItem, any>[] = [
 // Bấm vào 1 lần mua trong lịch sử để xem cụ thể đã mua sản phẩm nào, ai bán/tư vấn từng sản phẩm đó và
 // ai đo mắt cho lần đó — cần khi khách quay lại cần bảo hành mà không nhớ mã hóa đơn.
 function PurchaseHistoryDetail({ invoice }: { invoice: InvoiceListItem }) {
+  const isMobile = useIsMobile();
   return (
     <div className="space-y-2 text-sm">
       {invoice.fitterName && (
@@ -50,7 +52,20 @@ function PurchaseHistoryDetail({ invoice }: { invoice: InvoiceListItem }) {
           Người đo mắt: <span className="font-medium text-foreground">{invoice.fitterName}</span>
         </p>
       )}
-      <div className="overflow-x-auto rounded-md border bg-background">
+      {isMobile && (
+        <ul className="divide-y rounded-lg border">
+          {invoice.items.map((item, i) => (
+            <li key={i} className="p-2.5">
+              <p className="font-medium leading-snug">{item.product.name}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                SL {item.quantity} · {formatCurrency(item.lineTotal)}
+                {item.sellerName && ` · Bán: ${item.sellerName}`}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="overflow-x-auto rounded-md border bg-background max-md:hidden">
         <table className="w-full min-w-[480px]">
           <thead className="bg-muted/50">
             <tr className="text-left text-xs font-semibold text-muted-foreground">
@@ -144,6 +159,18 @@ export function CustomerDetailTabs({ customerId, onSaved }: { customerId: string
             data={invoices ?? []}
             isLoading={invoicesLoading}
             emptyMessage="Khách hàng chưa có hóa đơn nào"
+            renderCard={(inv) => (
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-medium">{formatDateTime(inv.createdAt)}</p>
+                  <p className="font-semibold tabular-nums">{formatCurrency(inv.totalAmount)}</p>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {inv.code} · {inv.createdByName}
+                  {inv.status === "CANCELLED" && <span className="font-medium text-destructive"> · Đã hủy</span>}
+                </p>
+              </div>
+            )}
             onRowClick={(inv) => setExpandedId((prev) => (prev === inv.id ? null : inv.id))}
             isRowSelected={(inv) => inv.id === expandedId}
             renderExpandedRow={(inv) => <PurchaseHistoryDetail invoice={inv} />}

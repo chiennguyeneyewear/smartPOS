@@ -1,19 +1,22 @@
-import { Menu } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import { UserMenu } from "@/components/shared/user-menu";
 import { InvoiceNotifications } from "./invoice-notifications";
+import { pageTitle } from "./nav-items";
 
 // Trang nào cần đặt nút lọc lên thanh trên thì đưa vào ô này (chỉ có trên màn hình rộng).
 export const TOPBAR_SLOT_ID = "topbar-slot";
 
-export function Topbar({ onMenu }: { onMenu?: () => void }) {
+export function Topbar() {
+  const { pathname } = useLocation();
+
   return (
-    <header className="flex h-14 shrink-0 items-center justify-end gap-2 border-b bg-card px-4">
-      <button type="button" aria-label="Mở menu" onClick={onMenu} className="mr-auto rounded-md p-2 md:hidden">
-        <Menu className="h-5 w-5" />
-      </button>
-      <div id={TOPBAR_SLOT_ID} className="mr-auto hidden min-w-0 items-center gap-3 lg:flex" />
-      <InvoiceNotifications />
-      <UserMenu />
+    <header className="shrink-0 border-b bg-card pt-safe">
+      <div className="flex h-14 items-center justify-end gap-2 px-3 md:h-14 md:px-4">
+        <p className="mr-auto truncate text-lg font-semibold md:hidden">{pageTitle(pathname)}</p>
+        <div id={TOPBAR_SLOT_ID} className="mr-auto hidden min-w-0 items-center gap-3 lg:flex" />
+        <InvoiceNotifications />
+        <UserMenu />
+      </div>
     </header>
   );
 }

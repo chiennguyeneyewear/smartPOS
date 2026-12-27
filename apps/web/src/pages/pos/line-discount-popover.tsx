@@ -63,7 +63,7 @@ export function LineDiscountPopover({ tabId, line, open, onOpenChange }: LineDis
   return (
     <div
       ref={containerRef}
-      className="absolute right-0 top-full z-30 mt-1 w-80 space-y-4 rounded-xl border bg-popover p-4 shadow-lg"
+      className="absolute right-0 top-full z-30 mt-1 w-80 space-y-4 rounded-xl border bg-popover p-4 shadow-lg max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:w-auto max-md:rounded-b-none max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-md:pt-5 max-md:text-left max-md:shadow-[0_0_0_100vmax_rgba(0,0,0,0.4)]"
     >
       <div className={gridClass}>
         <span className="whitespace-nowrap text-sm font-semibold text-foreground">Đơn giá</span>
@@ -120,6 +120,13 @@ export function LineDiscountPopover({ tabId, line, open, onOpenChange }: LineDis
           {formatNumber(sellPrice)}
         </span>
       </div>
+      <button
+        type="button"
+        onClick={() => onOpenChange(false)}
+        className="h-11 w-full rounded-lg bg-primary text-sm font-medium text-primary-foreground md:hidden"
+      >
+        Xong
+      </button>
     </div>
   );
 }

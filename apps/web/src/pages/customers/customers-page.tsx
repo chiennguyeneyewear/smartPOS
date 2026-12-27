@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Phone, Plus, Search, Trash2, Upload } from "lucide-react";
 import type { CustomerSummary } from "@smartpos/shared";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable } from "@/components/shared/data-table";
@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 import { useCustomerList, useDeleteCustomer } from "@/features/customers/hooks";
 
 type SortDir = "asc" | "desc";
@@ -50,7 +51,42 @@ function formatNumber(value: number): string {
   return value.toLocaleString("en-US");
 }
 
+// Phones have no column headers to tap, so the two orders people actually use are chips.
+const MOBILE_SORTS: { label: string; field: string; dir: SortDir }[] = [
+  { label: "Tên A–Z", field: "name", dir: "asc" },
+  { label: "Nợ nhiều nhất", field: "debtBalance", dir: "desc" },
+];
+
+function CustomerCard({ customer }: { customer: CustomerSummary }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium leading-snug">{customer.name}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {[customer.phone, customer.code, customer.groupName].filter(Boolean).join(" · ")}
+        </p>
+        {customer.debtBalance > 0 && (
+          <span className="mt-1.5 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+            Nợ {formatCurrency(customer.debtBalance)}
+          </span>
+        )}
+      </div>
+      {customer.phone && (
+        <a
+          href={`tel:${customer.phone}`}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`Gọi ${customer.name}`}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-primary"
+        >
+          <Phone className="h-4 w-4" />
+        </a>
+      )}
+    </div>
+  );
+}
+
 export function CustomersPage() {
+  const isMobile = useIsMobile();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 50;
@@ -135,7 +171,7 @@ export function CustomersPage() {
         title="Khách hàng"
         description="Quản lý danh sách khách hàng &amp; công nợ"
         actions={
-          <div className="flex items-center gap-2">
+          isMobile ? undefined : <div className="flex items-center gap-2">
             {checkedIds.size > 0 && (
               <Button
                 variant="outline"
@@ -157,10 +193,43 @@ export function CustomersPage() {
           </div>
         }
       />
-      <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm theo tên, SĐT..." className="pl-8" />
+      <div className="flex gap-2">
+        <div className="relative flex-1 md:max-w-sm">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tên hoặc số điện thoại"
+            className="bg-card pl-8"
+          />
+        </div>
+        {isMobile && (
+          <Button onClick={() => setOpen(true)} className="shrink-0 gap-1.5 px-3">
+            <Plus className="h-4 w-4" /> Thêm
+          </Button>
+        )}
       </div>
+      {isMobile && (
+        <div className="flex gap-2">
+          {MOBILE_SORTS.map((s) => (
+            <button
+              key={s.field}
+              type="button"
+              onClick={() => {
+                setSortBy(s.field);
+                setSortDir(s.dir);
+              }}
+              className={cn(
+                "h-10 rounded-full border bg-card px-4 text-sm",
+                sortBy === s.field && "border-primary bg-primary font-medium text-primary-foreground",
+              )}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
       <DataTable
         columns={columns}
         data={customers}
@@ -168,17 +237,37 @@ export function CustomersPage() {
         emptyMessage="Chưa có khách hàng"
         onRowClick={(row) => setSelectedCustomerId(row.id === selectedCustomerId ? null : row.id)}
         isRowSelected={(row) => row.id === selectedCustomerId}
-        renderExpandedRow={(row) => <CustomerDetailTabs customerId={row.id} />}
-        selection={{
-          isChecked: (row) => checkedIds.has(row.id),
-          onToggle: toggleOne,
-          allChecked,
-          onToggleAll: toggleAll,
-        }}
+        renderCard={(row) => <CustomerCard customer={row} />}
+        renderExpandedRow={(row) => (
+          <>
+            <CustomerDetailTabs customerId={row.id} />
+            {/* Phones have no checkboxes, so deleting lives at the bottom of the open customer. */}
+            {isMobile && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-2 gap-1.5 px-0 text-destructive hover:text-destructive"
+                onClick={() => setDeleteTarget({ ids: [row.id], label: row.name })}
+              >
+                <Trash2 className="h-4 w-4" /> Xóa khách hàng này
+              </Button>
+            )}
+          </>
+        )}
+        selection={
+          isMobile
+            ? undefined
+            : {
+                isChecked: (row) => checkedIds.has(row.id),
+                onToggle: toggleOne,
+                allChecked,
+                onToggleAll: toggleAll,
+              }
+        }
       />
 
       {!isLoading && total > 0 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
           <span>
             {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} / {formatNumber(total)} khách hàng
           </span>

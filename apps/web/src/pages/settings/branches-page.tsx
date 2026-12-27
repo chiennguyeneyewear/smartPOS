@@ -101,7 +101,27 @@ export function BranchesPage() {
         }
       />
 
-      <DataTable columns={columns} data={branches ?? []} isLoading={isLoading} emptyMessage="Chưa có chi nhánh" />
+      <DataTable
+        columns={columns}
+        data={branches ?? []}
+        isLoading={isLoading}
+        emptyMessage="Chưa có chi nhánh"
+        renderCard={(b) => (
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[15px] font-medium">
+                {b.name} <span className="text-xs font-normal text-muted-foreground">{b.code}</span>
+              </p>
+              {b.isActive ? <Badge variant="success">Hoạt động</Badge> : <Badge variant="secondary">Ngừng hoạt động</Badge>}
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{b.address || "Chưa có địa chỉ"}</p>
+            <p className="text-sm text-muted-foreground">{b.phone || "Chưa có số điện thoại"}</p>
+            <Button variant="outline" size="sm" className="mt-2 w-full gap-1.5" onClick={() => openEditDialog(b)}>
+              <Pencil className="h-3.5 w-3.5" /> Sửa thông tin in hóa đơn
+            </Button>
+          </div>
+        )}
+      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
@@ -126,7 +146,7 @@ export function BranchesPage() {
             </div>
             <div className="space-y-1.5">
               <Label>Số điện thoại (in trên hóa đơn)</Label>
-              <Input {...register("phone")} placeholder="VD: 0901 234 567" />
+              <Input type="tel" {...register("phone")} placeholder="VD: 0901 234 567" />
             </div>
             {isEditing && (
               <label className="flex items-center gap-2 text-sm">

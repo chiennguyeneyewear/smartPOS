@@ -15,6 +15,7 @@ import { PrintReceiptDialog } from "@/components/shared/print-receipt-dialog";
 import { InvoiceDetailPanel, goodsTotal } from "./invoice-detail-panel";
 import { ConfirmPaymentDialog } from "./confirm-payment-dialog";
 import { useSearchDropdown } from "@/hooks/use-search-dropdown";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 import { paymentLabel } from "@/lib/payment";
 import { PERIOD_PRESET_OPTIONS, formatPeriodLabel, getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
@@ -42,6 +43,43 @@ const PAY_LABEL = { ...Object.fromEntries(PAY_METHODS.map((m) => [m.value, m.lab
 // What a partly paid invoice still has to collect.
 function amountStillOwed(inv: InvoiceListItem): number {
   return Math.max(0, inv.totalAmount - inv.depositAmount - inv.payments.reduce((s, p) => s + p.amount, 0));
+}
+
+// The periods worth a one-tap button on a phone; everything else is under "Bộ lọc".
+const QUICK_PERIODS: PeriodPreset[] = ["today", "yesterday", "this_week", "this_month", "last_month"];
+
+// Phone list: one invoice as a card.
+function InvoiceCard({ invoice }: { invoice: InvoiceListItem }) {
+  const cancelled = invoice.status === "CANCELLED";
+  const methods = [...new Set(invoice.payments.map((p) => paymentLabel(p.method, p.transferAccount)))];
+  const pill = "rounded-full px-2 py-0.5 text-xs font-medium";
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 text-[15px] font-medium leading-snug">{invoice.customer?.name ?? "Khách lẻ"}</p>
+        <p className={cn("shrink-0 text-[15px] font-semibold tabular-nums", cancelled && "text-muted-foreground line-through")}>
+          {formatCurrency(invoice.totalAmount)}
+        </p>
+      </div>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        {invoice.code} · {formatDateTime(invoice.createdAt)} · {invoice.createdByName}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {cancelled && <span className={cn(pill, "bg-destructive/10 text-destructive")}>Đã hủy</span>}
+        {!cancelled && invoice.paymentStatus === "PENDING" && (
+          <span className={cn(pill, "bg-amber-100 text-amber-800")}>Chờ xác nhận</span>
+        )}
+        {!cancelled && invoice.paymentStatus === "PARTIAL" && (
+          <span className={cn(pill, "bg-amber-100 text-amber-800")}>Còn thu {formatCurrency(amountStillOwed(invoice))}</span>
+        )}
+        {methods.map((m) => (
+          <span key={m} className={cn(pill, "bg-muted text-muted-foreground")}>
+            {m}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function toDateInputValue(d: Date) {
@@ -76,6 +114,10 @@ export function OrdersPage() {
   const [productQuery, setProductQuery] = useState("");
   const [customerQuery, setCustomerQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState({ code: "", product: "", customer: "" });
+  // Phones have a single search field that looks at code, customer and product at once.
+  const [anyQuery, setAnyQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const isMobile = useIsMobile();
   const { open: searchOpen, openNow: openSearch, closeSoon: closeSearchSoon, closeNow: closeSearchNow } =
     useSearchDropdown();
 
@@ -133,11 +175,24 @@ export function OrdersPage() {
             (c.phone ?? "").includes(customerQ));
         if (!matches) return false;
       }
+      const anyQ = anyQuery.trim().toLowerCase();
+      if (
+        anyQ &&
+        ![
+          inv.code,
+          inv.customer?.name,
+          inv.customer?.code,
+          inv.customer?.phone,
+          ...inv.items.flatMap((item) => [item.product.name, item.product.sku]),
+        ].some((text) => text?.toLowerCase().includes(anyQ))
+      ) {
+        return false;
+      }
       // Khách lẻ (no customer attached at all) is exempt — there's no one to write a note about.
       if (missingNoteOnly && (!inv.customer || hasValidCustomerNoteForDate(inv.customer.note, new Date()))) return false;
       return true;
     });
-  }, [invoices, showCompleted, showCancelled, appliedQuery, payMethods, missingNoteOnly]);
+  }, [invoices, showCompleted, showCancelled, appliedQuery, anyQuery, payMethods, missingNoteOnly]);
 
   // How much of the listed (completed) invoices was paid by each method.
   const byMethod = useMemo(() => {
@@ -357,8 +412,78 @@ export function OrdersPage() {
     },
   ];
 
+  const activeFilters =
+    (payMethods.size < PAY_METHODS.length ? 1 : 0) + (sellerId !== "all" ? 1 : 0) + (showCompleted && showCancelled ? 0 : 1);
+
+  const filterFields = (
+    <>
+      <div className="space-y-2">
+        <p className="text-sm font-semibold">Thời gian</p>
+        <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PERIOD_PRESET_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {preset === "custom" && (
+          <div className="space-y-2">
+            <DatePicker value={customFrom} onChange={setCustomFrom} className="w-full" />
+            <DatePicker value={customTo} onChange={setCustomTo} className="w-full" />
+          </div>
+        )}
+      </div>
+
+      {isAdmin && (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">Người bán</p>
+          <Select value={sellerId} onValueChange={setSellerId}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả</SelectItem>
+              {sellers?.map((seller) => (
+                <SelectItem key={seller.id} value={seller.id}>
+                  {seller.username}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
+      <div className="space-y-2 touch:space-y-0">
+        <p className="text-sm font-semibold leading-tight">Phương thức thanh toán</p>
+        {PAY_METHODS.map((m) => (
+          <label key={m.value} className="flex items-center gap-2 text-sm touch:h-10 touch:gap-3">
+            <input type="checkbox" checked={payMethods.has(m.value)} onChange={() => togglePayMethod(m.value)} />
+            {m.label}
+          </label>
+        ))}
+      </div>
+
+      <div className="space-y-2 touch:space-y-0">
+        <p className="text-sm font-semibold">Trạng thái hóa đơn</p>
+        <label className="flex items-center gap-2 text-sm touch:h-10 touch:gap-3">
+          <input type="checkbox" checked={showCompleted} onChange={(e) => setShowCompleted(e.target.checked)} />
+          Hoàn thành
+        </label>
+        <label className="flex items-center gap-2 text-sm touch:h-10 touch:gap-3">
+          <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />
+          Đã hủy
+        </label>
+      </div>
+    </>
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
       <PageHeader title="Đơn hàng" description="Toàn bộ hóa đơn đã tạo" />
 
       {missingNoteOnly && (
@@ -375,84 +500,80 @@ export function OrdersPage() {
         </div>
       )}
 
-      <div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[195px_1fr]">
-        <Card className="h-fit">
-          <CardContent className="space-y-4 pt-4">
-            <div className="space-y-2">
-              <p className="text-sm font-semibold">Thời gian</p>
-              <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PERIOD_PRESET_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {preset === "custom" && (
-                <div className="space-y-2">
-                  <DatePicker value={customFrom} onChange={setCustomFrom} className="w-full" />
-                  <DatePicker value={customTo} onChange={setCustomTo} className="w-full" />
-                </div>
-              )}
+      {isMobile && (
+        <>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                value={anyQuery}
+                onChange={(e) => setAnyQuery(e.target.value)}
+                placeholder="Mã đơn, khách, tên hàng"
+                className="bg-card pl-9"
+              />
             </div>
+            <Button variant="outline" className="shrink-0 gap-1.5 bg-card px-3" onClick={() => setFiltersOpen(true)}>
+              <SlidersHorizontal className="h-4 w-4" />
+              Lọc{activeFilters > 0 && ` (${activeFilters})`}
+            </Button>
+          </div>
 
-            {isAdmin && (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold">Người bán</p>
-              <Select value={sellerId} onValueChange={setSellerId}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tất cả</SelectItem>
-                  {sellers?.map((seller) => (
-                    <SelectItem key={seller.id} value={seller.id}>
-                      {seller.username}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3">
+            {PERIOD_PRESET_OPTIONS.filter((o) => QUICK_PERIODS.includes(o.value) || o.value === preset).map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                onClick={() => (o.value === "custom" ? setFiltersOpen(true) : setPreset(o.value))}
+                className={cn(
+                  "h-10 shrink-0 rounded-full border bg-card px-4 text-sm",
+                  preset === o.value && "border-primary bg-primary font-medium text-primary-foreground",
+                )}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="rounded-xl border bg-card p-3">
+            <p className="text-xs text-muted-foreground">
+              {periodLabel} · {completedInvoices.length} hóa đơn
+            </p>
+            <p className="mt-0.5 text-2xl font-semibold tabular-nums">{formatCurrency(total)}</p>
+            {byMethod.length > 0 && (
+              <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 border-t pt-2">
+                {byMethod.map((m) => (
+                  <p key={m.value} className="flex flex-col text-xs text-muted-foreground">
+                    {m.label}
+                    <span className="text-sm font-medium tabular-nums text-foreground">{formatCurrency(m.amount)}</span>
+                  </p>
+                ))}
+              </div>
             )}
+          </div>
 
-            <div className="space-y-2">
-              <p className="text-sm font-semibold leading-tight">Phương thức thanh toán</p>
-              {PAY_METHODS.map((m) => (
-                <label key={m.value} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={payMethods.has(m.value)} onChange={() => togglePayMethod(m.value)} />
-                  {m.label}
-                </label>
-              ))}
-            </div>
+          <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Bộ lọc</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">{filterFields}</div>
+              <Button onClick={() => setFiltersOpen(false)}>Xem {filteredInvoices.length} hóa đơn</Button>
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
 
-            <div className="space-y-2">
-              <p className="text-sm font-semibold">Trạng thái hóa đơn</p>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={showCompleted}
-                  onChange={(e) => setShowCompleted(e.target.checked)}
-                />
-                Hoàn thành
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={showCancelled}
-                  onChange={(e) => setShowCancelled(e.target.checked)}
-                />
-                Đã hủy
-              </label>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[210px_1fr]">
+        {!isMobile && (
+          <Card className="h-fit">
+            <CardContent className="space-y-4 pt-4">{filterFields}</CardContent>
+          </Card>
+        )}
 
         <div className="min-w-0 space-y-3">
+          {!isMobile && (
+            <>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -533,6 +654,8 @@ export function OrdersPage() {
               </span>
             </div>
           </div>
+            </>
+          )}
           <DataTable
             columns={isAdmin ? columns : columns.filter((c) => c.id !== "select")}
             compact
@@ -559,9 +682,9 @@ export function OrdersPage() {
                 }
               />
             )}
+            renderCard={(row) => <InvoiceCard invoice={row} />}
           />
         </div>
-      </div>
       </div>
 
       <Dialog open={confirmingVoid} onOpenChange={setConfirmingVoid}>
