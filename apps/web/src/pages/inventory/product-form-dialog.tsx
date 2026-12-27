@@ -95,11 +95,13 @@ function Field({ label, children, action }: { label: string; children: ReactNode
 const numberInputClass = "text-right";
 
 // Digits shown with thousands commas ("3,000,000"); the parent keeps the plain string ("3000000").
-function formatThousands(raw: string): string {
+// Money is grouped with dots ("1.250.000"). Quantities are not grouped and take a decimal comma, which is
+// what a Vietnamese phone keyboard types. The stored text always uses a plain "." for the decimal part.
+function formatThousands(raw: string, decimal?: boolean): string {
   if (raw === "") return "";
   const [int = "", frac] = raw.split(".");
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return frac === undefined ? grouped : `${grouped}.${frac}`;
+  const grouped = decimal ? int : int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return frac === undefined ? grouped : `${grouped},${frac}`;
 }
 
 function NumberInput({
@@ -118,7 +120,7 @@ function NumberInput({
   disabled?: boolean;
 }) {
   function handle(text: string) {
-    let clean = text.replace(decimal ? /[^\d.]/g : /\D/g, "");
+    let clean = decimal ? text.replace(/,/g, ".").replace(/[^\d.]/g, "") : text.replace(/\D/g, "");
     if (decimal) {
       const [head = "", ...rest] = clean.split(".");
       clean = rest.length ? `${head}.${rest.join("").slice(0, 3)}` : head;
@@ -131,7 +133,7 @@ function NumberInput({
     <div className="relative">
       <Input
         inputMode={decimal ? "decimal" : "numeric"}
-        value={formatThousands(value)}
+        value={formatThousands(value, decimal)}
         onChange={(e) => handle(e.target.value)}
         placeholder={placeholder}
         disabled={disabled}
@@ -461,11 +463,11 @@ export function ProductFormDialog({
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {canSeeCost && (
                     <Field label="Giá vốn">
-                      <NumberInput value={costPrice} onChange={setCostPrice} suffix="VNĐ" />
+                      <NumberInput value={costPrice} onChange={setCostPrice} suffix="₫" />
                     </Field>
                   )}
                   <Field label="Giá bán">
-                    <NumberInput value={sellPrice} onChange={setSellPrice} suffix="VNĐ" />
+                    <NumberInput value={sellPrice} onChange={setSellPrice} suffix="₫" />
                   </Field>
                 </div>
               </Section>
@@ -486,7 +488,7 @@ export function ProductFormDialog({
                     <NumberInput value={minStock} onChange={setMinStock} placeholder="0" decimal />
                   </Field>
                   <Field label="Định mức tồn cao nhất">
-                    <NumberInput value={maxStock} onChange={setMaxStock} placeholder="999,999,999" decimal />
+                    <NumberInput value={maxStock} onChange={setMaxStock} placeholder="Không giới hạn" decimal />
                   </Field>
                 </div>
               </Section>

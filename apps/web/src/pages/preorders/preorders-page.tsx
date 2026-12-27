@@ -267,7 +267,7 @@ export function PreordersPage() {
                 <td className="py-1 pr-3 text-muted-foreground">{item.product.sku}</td>
                 <td className="py-1 pr-3">{item.product.name}</td>
                 <td className="py-1 pr-3 text-right tabular-nums">x{item.quantity}</td>
-                <td className="py-1 text-right tabular-nums">{(item.quantity * item.unitPrice).toLocaleString("en-US")}</td>
+                <td className="py-1 text-right tabular-nums">{(item.quantity * item.unitPrice).toLocaleString("vi-VN")}</td>
               </tr>
             ))}
           </tbody>
@@ -440,10 +440,10 @@ export function PreordersPage() {
                         <p className="text-xs text-muted-foreground">{o.customer.phone ?? o.customer.code}</p>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap p-3 text-right tabular-nums">{o.subTotal.toLocaleString("en-US")}</td>
-                    <td className="whitespace-nowrap p-3 text-right tabular-nums">{o.depositAmount.toLocaleString("en-US")}</td>
+                    <td className="whitespace-nowrap p-3 text-right tabular-nums">{o.subTotal.toLocaleString("vi-VN")}</td>
+                    <td className="whitespace-nowrap p-3 text-right tabular-nums">{o.depositAmount.toLocaleString("vi-VN")}</td>
                     <td className="whitespace-nowrap p-3 text-right font-medium tabular-nums">
-                      {(o.subTotal - o.depositAmount).toLocaleString("en-US")}
+                      {(o.subTotal - o.depositAmount).toLocaleString("vi-VN")}
                     </td>
                     <td className="whitespace-nowrap p-3">
                       <DepositPill order={o} />

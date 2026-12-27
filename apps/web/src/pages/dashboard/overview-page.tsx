@@ -106,6 +106,37 @@ function useTopbarSlot() {
   return slot;
 }
 
+// Chỉ trên điện thoại: hôm nay mỗi cơ sở bán được bao nhiêu, không phải đổi kỳ.
+function TodayByBranch({
+  rows,
+}: {
+  rows: { branchId: string; branchName: string; revenue: number; invoiceCount: number }[] | undefined;
+}) {
+  const sorted = [...(rows ?? [])].sort((a, b) => a.branchName.localeCompare(b.branchName, "vi"));
+  return (
+    <Card className={cn(CARD, "p-4 md:hidden")}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className={TITLE}>Hôm nay</h2>
+        <span className="text-lg font-semibold tabular-nums">
+          {rows ? <MoneyValue value={sorted.reduce((s, b) => s + b.revenue, 0)} /> : "…"}
+        </span>
+      </div>
+      <ul className="mt-2 divide-y">
+        {sorted.map((b, i) => (
+          <li key={b.branchId} className="flex items-center gap-2 py-2 text-sm">
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: BRANCH_COLORS[i % BRANCH_COLORS.length] }} />
+            <span className="min-w-0 flex-1 truncate">{b.branchName}</span>
+            <span className="text-muted-foreground tabular-nums">{b.invoiceCount} đơn</span>
+            <span className="w-28 shrink-0 text-right font-medium tabular-nums">
+              <MoneyValue value={b.revenue} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 // Một chỉ số trong dải trên cùng; bấm vào để biểu đồ vẽ theo nó.
 function Kpi({
   label,
@@ -235,6 +266,11 @@ export function OverviewPage() {
     branchId,
     from: from > SELLER_SINCE_ISO ? from : SELLER_SINCE_ISO,
     to,
+  });
+  const todayRange = getComparison("today", { from: customFrom, to: customTo }, months);
+  const { data: todayBranches } = useBranchComparisonReport({
+    from: todayRange.from.toISOString(),
+    to: todayRange.to.toISOString(),
   });
   const { data: partial } = useInvoices({ paymentStatus: "PARTIAL", status: "COMPLETED" }, { enabled: isAdmin });
   const { data: pending } = useInvoices({ paymentStatus: "PENDING", status: "COMPLETED" }, { enabled: isAdmin });
@@ -428,6 +464,9 @@ export function OverviewPage() {
             </Link>
           </div>
         </div>
+
+        {/* the owner opens this on the phone to ask one thing: how is each shop doing today */}
+        {isAdmin && !branchId && preset !== "today" && <TodayByBranch rows={todayBranches} />}
 
         <Card className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border shadow-[0_1px_2px_rgba(16,24,40,0.05)] lg:grid-cols-4">
           <Kpi
@@ -662,7 +701,7 @@ export function OverviewPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className={CARD}>
-            <CardHead title="Top sản phẩm" meta="Số lượng bán" />
+            <CardHead title="Bán chạy nhất" meta="Số lượng bán" />
             <ol className="mt-2 divide-y">
               {(products ?? []).map((p, i) => (
                 <li key={p.productId} className="flex items-center gap-3 py-3 text-sm">
@@ -680,7 +719,7 @@ export function OverviewPage() {
           </Card>
 
           <Card className={CARD}>
-            <CardHead title="Top nhân viên" meta="Từ 01/10/2026" />
+            <CardHead title="Nhân viên bán tốt" meta="Từ 01/10/2026" />
             <ul className="mt-4 space-y-4">
               {soldBy.map((s) => (
                 <li key={s.sellerId} className="flex items-center gap-3">

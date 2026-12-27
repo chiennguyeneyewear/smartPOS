@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { formatCompact } from "@/pages/dashboard/dashboard-widgets";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBranches } from "@/features/branches/hooks";
 import { useProductAnalysis } from "@/features/reports/hooks";
@@ -23,18 +24,8 @@ const ORANGE = "#fb9a2a";
 const BLUE = "#0070f4";
 const GRAY = "#b8bcc4";
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
-const fmtQty = (n: number) => (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { maximumFractionDigits: 3 }));
-
-// Axis labels the way KiotViet abbreviates them: 800N (nghìn), 1.2Tr (triệu), 1.5Tỷ.
-function axisLabel(v: number): string {
-  const abs = Math.abs(v);
-  const trim = (n: number) => String(Math.round(n * 10) / 10);
-  if (abs >= 1e9) return `${trim(v / 1e9)}Tỷ`;
-  if (abs >= 1e6) return `${trim(v / 1e6)}Tr`;
-  if (abs >= 1e3) return `${trim(v / 1e3)}N`;
-  return String(Math.round(v));
-}
+const fmt = (n: number) => Math.round(n).toLocaleString("vi-VN");
+const fmtQty = (n: number) => (Number.isInteger(n) ? n.toLocaleString("vi-VN") : n.toLocaleString("vi-VN", { maximumFractionDigits: 3 }));
 
 // "2026-09-12" -> "12/09"; "2026-09" -> "09/2026"
 function periodLabel(p: string): string {
@@ -92,7 +83,7 @@ function KpiCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums">{fmt(value)}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(value)}</p>
         </div>
         <div className="h-12 w-[42%] min-w-[90px] shrink-0">
           <Sparkline values={spark} color={color} />
@@ -132,7 +123,7 @@ function ChartCard({
               minTickGap={28}
             />
             <YAxis
-              tickFormatter={axisLabel}
+              tickFormatter={formatCompact}
               tick={{ fontSize: 11, fill: "#6b7280" }}
               tickLine={false}
               axisLine={false}
@@ -175,7 +166,7 @@ const TH = "px-3 py-2.5 text-sm font-semibold";
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-14 text-sm text-muted-foreground">
+    <div className="flex flex-col items-center justify-center gap-3 py-8 text-sm text-muted-foreground">
       <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 text-primary">
         <BarChart3 className="h-9 w-9" />
       </span>
@@ -215,11 +206,11 @@ export function ProductAnalysisDialog({
   return (
     <Dialog open={!!product} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-4xl gap-0 p-0">
-        <DialogHeader className="border-b px-6 py-4">
+        <DialogHeader className="border-b px-4 py-4 sm:px-6">
           <DialogTitle className="text-lg">Phân tích hàng hóa</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 px-6 py-4">
+        <div className="space-y-4 px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               {PERIODS.map((p) => (
@@ -239,8 +230,8 @@ export function ProductAnalysisDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {isAdmin && <SelectItem value="all">Tất cả chi nhánh</SelectItem>}
-                {!isAdmin && <SelectItem value="all">Chi nhánh hiện tại</SelectItem>}
+                {isAdmin && <SelectItem value="all">Tất cả cơ sở</SelectItem>}
+                {!isAdmin && <SelectItem value="all">Cơ sở hiện tại</SelectItem>}
                 {branches.map((b) => (
                   <SelectItem key={b.id} value={b.id}>
                     {b.name}

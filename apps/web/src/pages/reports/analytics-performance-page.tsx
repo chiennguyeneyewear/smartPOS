@@ -22,7 +22,7 @@ export function AnalyticsPerformancePage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Phân tích hiệu quả" description="Hiệu quả bán hàng theo nhân viên và chi nhánh" />
+      <PageHeader title="Phân tích hiệu quả" description="Hiệu quả bán hàng theo nhân viên và cơ sở" />
 
       <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
         <SelectTrigger className="max-w-xs">
@@ -70,7 +70,7 @@ export function AnalyticsPerformancePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Hiệu quả theo chi nhánh</CardTitle>
+            <CardTitle>Hiệu quả theo cơ sở</CardTitle>
           </CardHeader>
           <CardContent>
             {!branches?.length ? (
@@ -79,7 +79,7 @@ export function AnalyticsPerformancePage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-muted-foreground">
-                    <th className="py-1.5 font-medium">Chi nhánh</th>
+                    <th className="py-1.5 font-medium">Cơ sở</th>
                     <th className="py-1.5 text-right font-medium">Số hóa đơn</th>
                     <th className="py-1.5 text-right font-medium">Doanh thu</th>
                   </tr>

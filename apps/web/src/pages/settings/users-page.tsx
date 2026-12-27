@@ -146,10 +146,10 @@ export function UsersPage() {
     },
     {
       id: "branch",
-      header: "Chi nhánh phụ trách",
+      header: "Cơ sở phụ trách",
       cell: ({ row }) => {
         const branch = row.original.branches.find((b) => b.id === row.original.defaultBranchId) ?? row.original.branches[0];
-        return branch ? `${branch.name} (${branch.code})` : "Tất cả chi nhánh";
+        return branch ? `${branch.name} (${branch.code})` : "Tất cả cơ sở";
       },
     },
     {
@@ -207,7 +207,7 @@ export function UsersPage() {
                 {u.isActive ? <Badge variant="success">Hoạt động</Badge> : <Badge variant="secondary">Đã khóa</Badge>}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {ROLE_LABELS[u.role] ?? u.role} · {branch?.name ?? "Tất cả chi nhánh"}
+                {ROLE_LABELS[u.role] ?? u.role} · {branch?.name ?? "Tất cả cơ sở"}
               </p>
               <div className="mt-2 flex gap-2">
                 <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={() => openEditDialog(u)}>
@@ -261,10 +261,10 @@ export function UsersPage() {
             </div>
             {isEditing && (
               <div className="space-y-1.5">
-                <Label>Chi nhánh phụ trách</Label>
+                <Label>Cơ sở phụ trách</Label>
                 <Select value={branchId} onValueChange={setBranchId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Chọn chi nhánh" />
+                    <SelectValue placeholder="Chọn cơ sở" />
                   </SelectTrigger>
                   <SelectContent>
                     {branches?.map((b) => (
@@ -275,7 +275,7 @@ export function UsersPage() {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Chi nhánh này sẽ được dùng để bán hàng và in tên/địa chỉ/SĐT trên hóa đơn khi tài khoản này đăng
+                  Cơ sở này sẽ được dùng để bán hàng và in tên/địa chỉ/SĐT trên hóa đơn khi tài khoản này đăng
                   nhập.
                 </p>
               </div>

@@ -80,7 +80,7 @@ export const MENU_ITEM_LABELS: Record<MenuKey, string> = {
   [MENU_ITEMS.TASKS]: "Quản lý công việc",
   [MENU_ITEMS.REPORTS]: "Phân tích",
   [MENU_ITEMS.USERS]: "Quản lý người dùng",
-  [MENU_ITEMS.BRANCHES]: "Cửa hàng",
+  [MENU_ITEMS.BRANCHES]: "Cơ sở",
 };
 
 export const DEFAULT_MENU_ACCESS: Record<RoleName, MenuKey[]> = {

@@ -8,7 +8,7 @@ import { paymentLabel } from "@/lib/payment";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { useAuthStore } from "@/stores/auth-store";
 
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = (n: number) => n.toLocaleString("vi-VN");
 
 // Goods total after per-line discounts, so it reconciles with the invoice discount and amount due.
 // (invoice.subTotal is the gross before line discounts and would not add up.)
@@ -143,7 +143,7 @@ export function InvoiceDetailPanel({
             <MetaField label="Người tạo" value={invoice.createdByName} />
             <MetaField label="Ngày bán" value={formatDateTime(invoice.completedAt ?? invoice.createdAt)} />
             <MetaField label="Kênh bán" value={SALE_MODE_LABELS[invoice.saleMode] ?? invoice.saleMode} />
-            <MetaField label="Chi nhánh" value={branchName ?? "—"} />
+            <MetaField label="Cơ sở" value={branchName ?? "—"} />
             {invoice.fitterName && <MetaField label="NV đo mắt" value={invoice.fitterName} />}
           </div>
 

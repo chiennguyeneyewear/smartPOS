@@ -5,28 +5,8 @@ import { MenuGuard } from "@/app/menu-guard";
 import { AppShell } from "@/components/layout/app-shell";
 import { PosLayout } from "@/components/layout/pos-layout";
 import { LoginPage } from "@/pages/auth/login-page";
-import { DashboardPage } from "@/pages/dashboard/dashboard-page";
-import { OverviewPage } from "@/pages/dashboard/overview-page";
 import { PosPage } from "@/pages/pos/pos-page";
-import { ProductsPage } from "@/pages/inventory/products-page";
-import { StockPage } from "@/pages/inventory/stock-page";
-import { MovementsPage } from "@/pages/inventory/movements-page";
-import { CustomersPage } from "@/pages/customers/customers-page";
-import { OrdersPage } from "@/pages/orders/orders-page";
-import { TasksPage } from "@/pages/tasks/tasks-page";
-import { PreordersPage } from "@/pages/preorders/preorders-page";
-import { ExpensesPage } from "@/pages/expenses/expenses-page";
-import { ReportsPage } from "@/pages/reports/reports-page";
-import { AnalyticsProductsPage } from "@/pages/reports/analytics-products-page";
-import { AnalyticsCustomersPage } from "@/pages/reports/analytics-customers-page";
-import { AnalyticsPerformancePage } from "@/pages/reports/analytics-performance-page";
-import { EndOfDayReportPage } from "@/pages/reports/end-of-day-report-page";
-import { SalesReportPage } from "@/pages/reports/sales-report-page";
-import { OrdersReportPage } from "@/pages/reports/orders-report-page";
-import { ProductsReportPage } from "@/pages/reports/products-report-page";
-import { CustomersReportPage } from "@/pages/reports/customers-report-page";
-import { UsersPage } from "@/pages/settings/users-page";
-import { BranchesPage } from "@/pages/settings/branches-page";
+import { pages } from "@/app/lazy-pages";
 
 export default function App() {
   return (
@@ -50,7 +30,7 @@ export default function App() {
             path="/dashboard"
             element={
               <MenuGuard menuKey={MENU_ITEMS.DASHBOARD}>
-                <OverviewPage />
+                <pages.overview />
               </MenuGuard>
             }
           />
@@ -58,7 +38,7 @@ export default function App() {
             path="/dashboard-cu"
             element={
               <MenuGuard menuKey={MENU_ITEMS.DASHBOARD}>
-                <DashboardPage />
+                <pages.dashboardOld />
               </MenuGuard>
             }
           />
@@ -66,7 +46,7 @@ export default function App() {
             path="/inventory/products"
             element={
               <MenuGuard menuKey={MENU_ITEMS.PRODUCTS}>
-                <ProductsPage />
+                <pages.products />
               </MenuGuard>
             }
           />
@@ -74,7 +54,7 @@ export default function App() {
             path="/inventory/stock"
             element={
               <MenuGuard menuKey={MENU_ITEMS.PRODUCTS}>
-                <StockPage />
+                <pages.stock />
               </MenuGuard>
             }
           />
@@ -82,7 +62,7 @@ export default function App() {
             path="/inventory/movements"
             element={
               <MenuGuard menuKey={MENU_ITEMS.PRODUCTS}>
-                <MovementsPage />
+                <pages.movements />
               </MenuGuard>
             }
           />
@@ -90,7 +70,7 @@ export default function App() {
             path="/customers"
             element={
               <MenuGuard menuKey={MENU_ITEMS.CUSTOMERS}>
-                <CustomersPage />
+                <pages.customers />
               </MenuGuard>
             }
           />
@@ -98,7 +78,7 @@ export default function App() {
             path="/orders"
             element={
               <MenuGuard menuKey={MENU_ITEMS.ORDERS}>
-                <OrdersPage />
+                <pages.orders />
               </MenuGuard>
             }
           />
@@ -106,7 +86,7 @@ export default function App() {
             path="/expenses"
             element={
               <MenuGuard menuKey={MENU_ITEMS.EXPENSES}>
-                <ExpensesPage />
+                <pages.expenses />
               </MenuGuard>
             }
           />
@@ -114,7 +94,7 @@ export default function App() {
             path="/preorders"
             element={
               <MenuGuard menuKey={MENU_ITEMS.PREORDERS}>
-                <PreordersPage />
+                <pages.preorders />
               </MenuGuard>
             }
           />
@@ -122,7 +102,7 @@ export default function App() {
             path="/tasks"
             element={
               <MenuGuard menuKey={MENU_ITEMS.TASKS}>
-                <TasksPage />
+                <pages.tasks />
               </MenuGuard>
             }
           />
@@ -130,7 +110,7 @@ export default function App() {
             path="/reports"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <ReportsPage />
+                <pages.reports />
               </MenuGuard>
             }
           />
@@ -138,7 +118,7 @@ export default function App() {
             path="/reports/category-performance"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <AnalyticsProductsPage />
+                <pages.categoryPerformance />
               </MenuGuard>
             }
           />
@@ -146,7 +126,7 @@ export default function App() {
             path="/reports/customer-insights"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <AnalyticsCustomersPage />
+                <pages.customerInsights />
               </MenuGuard>
             }
           />
@@ -154,7 +134,7 @@ export default function App() {
             path="/reports/seller-performance"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <AnalyticsPerformancePage />
+                <pages.sellerPerformance />
               </MenuGuard>
             }
           />
@@ -162,7 +142,7 @@ export default function App() {
             path="/reports/end-of-day"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <EndOfDayReportPage />
+                <pages.endOfDay />
               </MenuGuard>
             }
           />
@@ -170,7 +150,7 @@ export default function App() {
             path="/reports/sales"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <SalesReportPage />
+                <pages.salesReport />
               </MenuGuard>
             }
           />
@@ -178,7 +158,7 @@ export default function App() {
             path="/reports/orders"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <OrdersReportPage />
+                <pages.ordersReport />
               </MenuGuard>
             }
           />
@@ -186,7 +166,7 @@ export default function App() {
             path="/reports/products"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <ProductsReportPage />
+                <pages.productsReport />
               </MenuGuard>
             }
           />
@@ -194,7 +174,7 @@ export default function App() {
             path="/reports/customers"
             element={
               <MenuGuard menuKey={MENU_ITEMS.REPORTS}>
-                <CustomersReportPage />
+                <pages.customersReport />
               </MenuGuard>
             }
           />
@@ -202,7 +182,7 @@ export default function App() {
             path="/settings/users"
             element={
               <MenuGuard menuKey={MENU_ITEMS.USERS}>
-                <UsersPage />
+                <pages.users />
               </MenuGuard>
             }
           />
@@ -210,7 +190,7 @@ export default function App() {
             path="/settings/branches"
             element={
               <MenuGuard menuKey={MENU_ITEMS.BRANCHES}>
-                <BranchesPage />
+                <pages.branches />
               </MenuGuard>
             }
           />

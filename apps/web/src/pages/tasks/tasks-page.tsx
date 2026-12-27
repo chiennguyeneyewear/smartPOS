@@ -157,11 +157,11 @@ interface ListText {
 }
 
 const BRANCH_TEXT: ListText = {
-  manageTitle: "Quản lý chi nhánh",
-  addLabel: "Thêm chi nhánh",
-  placeholder: "Tên chi nhánh",
-  deleteTitle: "Xóa chi nhánh",
-  noun: "chi nhánh",
+  manageTitle: "Quản lý cơ sở",
+  addLabel: "Thêm cơ sở",
+  placeholder: "Tên cơ sở",
+  deleteTitle: "Xóa cơ sở",
+  noun: "cơ sở",
 };
 
 type NameCheck = { ok: true; name: string } | { ok: false; error: string };
@@ -489,12 +489,12 @@ function TaskFormDialog({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <div className="flex h-5 items-center justify-between">
-              <Label className="whitespace-nowrap">Chi nhánh</Label>
-              <ManageLink onClick={() => onManage("BRANCH")}>+ Thêm / xóa chi nhánh</ManageLink>
+              <Label className="whitespace-nowrap">Cơ sở</Label>
+              <ManageLink onClick={() => onManage("BRANCH")}>+ Thêm / xóa cơ sở</ManageLink>
             </div>
             <Select value={branchId} onValueChange={setBranchId}>
               <SelectTrigger>
-                <SelectValue placeholder="Chọn chi nhánh" />
+                <SelectValue placeholder="Chọn cơ sở" />
               </SelectTrigger>
               <SelectContent>
                 {sortedBranches(branches).map((b) => (
@@ -653,7 +653,7 @@ export function TasksPage() {
       header: "Tên công việc",
       cell: ({ row }) => <span className="block max-w-[260px] truncate font-medium">{row.original.title}</span>,
     },
-    { id: "branch", header: "Chi nhánh", cell: ({ row }) => row.original.branchName ?? "" },
+    { id: "branch", header: "Cơ sở", cell: ({ row }) => row.original.branchName ?? "" },
     {
       id: "description",
       header: "Nội dung",
@@ -796,7 +796,7 @@ export function TasksPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả chi nhánh</SelectItem>
+            <SelectItem value="all">Tất cả cơ sở</SelectItem>
             {sortedBranches(branches).map((b) => (
               <SelectItem key={b.id} value={b.id}>
                 {b.name}

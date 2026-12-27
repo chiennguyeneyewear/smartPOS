@@ -16,7 +16,7 @@ import { ProductSearchBox } from "./product-search-box";
 import { ProductAnalysisDialog } from "./product-analysis-dialog";
 
 function formatNumber(value: number): string {
-  return value.toLocaleString("en-US");
+  return value.toLocaleString("vi-VN");
 }
 
 export function ProductsPage() {
@@ -250,7 +250,7 @@ export function ProductsPage() {
               onClick={() => setImportOpen(true)}
             >
               <Upload className="h-4 w-4" />
-              Import
+              Nhập Excel
             </Button>
           )}
           {addButton}

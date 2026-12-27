@@ -65,8 +65,13 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
             onFocus={openNow}
             onBlur={() => closeSoon()}
             placeholder="Tìm khách theo tên, số điện thoại"
-            className="pl-8"
+            className="pl-8 pr-10"
           />
+          {!search && (
+            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border px-1.5 font-sans text-[11px] font-medium text-muted-foreground max-md:hidden touch:hidden">
+              F4
+            </kbd>
+          )}
         </div>
         <button
           onClick={() => onRequestQuickAdd(search)}

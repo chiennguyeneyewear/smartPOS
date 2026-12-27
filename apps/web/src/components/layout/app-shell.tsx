@@ -5,6 +5,7 @@ import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { BottomNav } from "./bottom-nav";
 import { InstallHint } from "./install-hint";
+import { PageBoundary } from "./page-boundary";
 
 const SIDEBAR_KEY = "smartpos-sidebar";
 
@@ -34,7 +35,10 @@ export function AppShell() {
         <Topbar />
         <main ref={mainRef} className="flex-1 overflow-auto overscroll-contain bg-muted/50 p-3 md:p-5">
           {isMobile && <InstallHint />}
-          <Outlet />
+          {/* keyed, so a page that failed to download does not keep its error on the next one */}
+          <PageBoundary key={pathname}>
+            <Outlet />
+          </PageBoundary>
         </main>
         {isMobile && <BottomNav />}
       </div>

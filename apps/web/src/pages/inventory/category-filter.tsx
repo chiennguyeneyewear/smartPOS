@@ -158,7 +158,7 @@ export function CategoryFilter({
                 <label key={c.id} className="flex cursor-pointer items-center gap-3 rounded px-2 py-2 text-sm hover:bg-accent">
                   <input type="checkbox" checked={draft.has(c.id)} onChange={() => toggle(c.id)} />
                   <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                  <span className="text-muted-foreground">({(c.productCount ?? 0).toLocaleString("en-US")})</span>
+                  <span className="text-muted-foreground">({(c.productCount ?? 0).toLocaleString("vi-VN")})</span>
                 </label>
               ))
             )}

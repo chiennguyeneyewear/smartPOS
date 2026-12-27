@@ -41,6 +41,10 @@ export default defineConfig(({ command }) => ({
           "react-vendor": ["react", "react-dom", "react-router-dom"],
           "query-vendor": ["@tanstack/react-query", "@tanstack/react-table"],
           "ui-vendor": [
+            // used by our own class helper too; without this line it lands in the chart file and every
+            // phone downloads the charts just to get it
+            "clsx",
+            "tailwind-merge",
             "@radix-ui/react-dialog",
             "@radix-ui/react-dropdown-menu",
             "@radix-ui/react-label",

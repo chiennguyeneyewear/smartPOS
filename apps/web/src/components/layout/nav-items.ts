@@ -23,7 +23,7 @@ export const NAV_ITEMS = [
   { to: "/expenses", label: "Chi tiêu", icon: Wallet, menuKey: MENU_ITEMS.EXPENSES },
   { to: "/tasks", label: "Công việc", icon: ListChecks, menuKey: MENU_ITEMS.TASKS },
   { to: "/settings/users", label: "Người dùng", icon: UserCog, menuKey: MENU_ITEMS.USERS },
-  { to: "/settings/branches", label: "Cửa hàng", icon: Store, menuKey: MENU_ITEMS.BRANCHES },
+  { to: "/settings/branches", label: "Cơ sở", icon: Store, menuKey: MENU_ITEMS.BRANCHES },
 ] as const;
 
 // Which pages get a place in the phone's bottom bar, most used first. The rest sit under "Thêm".

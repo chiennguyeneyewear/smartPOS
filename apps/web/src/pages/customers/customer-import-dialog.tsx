@@ -124,7 +124,7 @@ export function CustomerImportDialog({ open, onOpenChange }: CustomerImportDialo
     queryClient.invalidateQueries({ queryKey: ["customers"] });
     const errorNote = totals.errors.length > 0 ? `, ${totals.errors.length} lỗi` : "";
     toast({
-      title: failedChunks > 0 ? "Import hoàn tất (một số đợt lỗi)" : "Import hoàn tất",
+      title: failedChunks > 0 ? "Đã nhập xong (một số đợt lỗi)" : "Đã nhập xong",
       description:
         `${totals.created} khách hàng mới, ${totals.updated} cập nhật${errorNote}` +
         (failedChunks > 0 ? ". Có thể chọn lại file này và nhập lại để bù phần còn thiếu." : ""),
@@ -170,7 +170,7 @@ export function CustomerImportDialog({ open, onOpenChange }: CustomerImportDialo
               />
             </div>
             <p className="text-center text-sm text-muted-foreground">
-              Đang nhập {progress.done.toLocaleString("en-US")}/{progress.total.toLocaleString("en-US")} khách hàng...
+              Đang nhập {progress.done.toLocaleString("vi-VN")}/{progress.total.toLocaleString("vi-VN")} khách hàng...
             </p>
           </div>
         ) : (

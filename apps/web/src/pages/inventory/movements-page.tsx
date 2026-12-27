@@ -123,10 +123,10 @@ export function MovementsPage() {
             </div>
             {type === "TRANSFER" && (
               <div className="space-y-1.5">
-                <Label>Chuyển đến chi nhánh</Label>
+                <Label>Chuyển đến cơ sở</Label>
                 <Select value={toBranchId} onValueChange={setToBranchId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Chọn chi nhánh" />
+                    <SelectValue placeholder="Chọn cơ sở" />
                   </SelectTrigger>
                   <SelectContent>
                     {branches?.filter((b) => b.id !== activeBranchId).map((b) => (

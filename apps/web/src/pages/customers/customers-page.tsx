@@ -48,7 +48,7 @@ function SortHeader({
 }
 
 function formatNumber(value: number): string {
-  return value.toLocaleString("en-US");
+  return value.toLocaleString("vi-VN");
 }
 
 // Phones have no column headers to tap, so the two orders people actually use are chips.
@@ -185,7 +185,7 @@ export function CustomersPage() {
               </Button>
             )}
             <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-1.5">
-              <Upload className="h-4 w-4" /> Import
+              <Upload className="h-4 w-4" /> Nhập Excel
             </Button>
             <Button onClick={() => setOpen(true)} className="gap-1.5">
               <Plus className="h-4 w-4" /> Thêm khách hàng

@@ -69,6 +69,11 @@ export const ProductQuickSearch = forwardRef<HTMLInputElement, { className?: str
           className="h-9 bg-white pl-8 pr-10 text-foreground"
           enterKeyHint="done"
         />
+        {!search && (
+          <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border px-1.5 font-sans text-[11px] font-medium text-muted-foreground max-md:hidden touch:hidden">
+            F3
+          </kbd>
+        )}
         {search && (
           <button
             type="button"

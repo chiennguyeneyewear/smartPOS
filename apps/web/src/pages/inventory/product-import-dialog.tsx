@@ -103,7 +103,7 @@ export function ProductImportDialog({ open, onOpenChange }: ProductImportDialogP
         totals.errors.push(...result.errors.map((e) => ({ ...e, row: e.row + i })));
       } catch (err) {
         toast({
-          title: "Import bị gián đoạn",
+          title: "Nhập bị gián đoạn",
           description: err instanceof Error ? err.message : "Lỗi không xác định",
           variant: "destructive",
         });
@@ -117,7 +117,7 @@ export function ProductImportDialog({ open, onOpenChange }: ProductImportDialogP
     queryClient.invalidateQueries({ queryKey: ["units"] });
     const errorNote = totals.errors.length > 0 ? `, ${totals.errors.length} lỗi` : "";
     toast({
-      title: "Import hoàn tất",
+      title: "Đã nhập xong",
       description: `${totals.created} sản phẩm mới, ${totals.updated} cập nhật${errorNote}`,
       variant: totals.errors.length > 0 ? "default" : "success",
     });
@@ -161,7 +161,7 @@ export function ProductImportDialog({ open, onOpenChange }: ProductImportDialogP
               />
             </div>
             <p className="text-center text-sm text-muted-foreground">
-              Đang nhập {progress.done.toLocaleString("en-US")}/{progress.total.toLocaleString("en-US")} sản phẩm...
+              Đang nhập {progress.done.toLocaleString("vi-VN")}/{progress.total.toLocaleString("vi-VN")} sản phẩm...
             </p>
           </div>
         ) : (
@@ -185,7 +185,7 @@ export function ProductImportDialog({ open, onOpenChange }: ProductImportDialogP
                     <tr key={i} className="border-t">
                       <td className="whitespace-nowrap p-2">{r.sku}</td>
                       <td className="p-2">{r.name}</td>
-                      <td className="whitespace-nowrap p-2 text-right">{r.sellPrice.toLocaleString("en-US")}</td>
+                      <td className="whitespace-nowrap p-2 text-right">{r.sellPrice.toLocaleString("vi-VN")}</td>
                       <td className="whitespace-nowrap p-2 text-right">{r.stockQuantity ?? "—"}</td>
                     </tr>
                   ))}

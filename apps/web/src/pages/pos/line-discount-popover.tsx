@@ -9,11 +9,9 @@ interface LineDiscountPopoverProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// This popover matches the reference exactly: plain comma-grouped numbers
-// (no ₫ suffix, no vi-VN dot separator), unlike formatCurrency used
-// everywhere else in the app.
+// Plain grouped numbers without the ₫ suffix, to fit the narrow fields.
 function formatNumber(value: number): string {
-  return value.toLocaleString("en-US");
+  return value.toLocaleString("vi-VN");
 }
 
 function parseNumber(raw: string): number {

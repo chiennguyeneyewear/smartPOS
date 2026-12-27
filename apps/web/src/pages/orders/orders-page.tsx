@@ -118,6 +118,22 @@ export function OrdersPage() {
   const [anyQuery, setAnyQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const isMobile = useIsMobile();
+  // Arriving from a notification: show just that invoice.
+  const wantedCode = searchParams.get("q");
+  const wantedDay = searchParams.get("day");
+  useEffect(() => {
+    if (!wantedCode) return;
+    if (wantedDay) {
+      setCustomFrom(wantedDay);
+      setCustomTo(wantedDay);
+      setPreset("custom");
+    }
+    if (isMobile) setAnyQuery(wantedCode);
+    else {
+      setCodeQuery(wantedCode);
+      setAppliedQuery({ code: wantedCode, product: "", customer: "" });
+    }
+  }, [wantedCode, wantedDay]); // eslint-disable-line react-hooks/exhaustive-deps
   const { open: searchOpen, openNow: openSearch, closeSoon: closeSearchSoon, closeNow: closeSearchNow } =
     useSearchDropdown();
 
@@ -361,7 +377,7 @@ export function OrdersPage() {
     {
       id: "subTotal",
       header: "Tổng tiền hàng",
-      cell: ({ row }) => <span className="tabular-nums">{goodsTotal(row.original).toLocaleString("en-US")}</span>,
+      cell: ({ row }) => <span className="tabular-nums">{goodsTotal(row.original).toLocaleString("vi-VN")}</span>,
     },
     {
       id: "paymentMethod",
@@ -391,12 +407,12 @@ export function OrdersPage() {
           <div className="leading-tight">
             {[...byMethod.entries()].map(([m, amount]) => (
               <p key={m}>
-                {labelOf(m)} <span className="tabular-nums">{amount.toLocaleString("en-US")}</span>
+                {labelOf(m)} <span className="tabular-nums">{amount.toLocaleString("vi-VN")}</span>
               </p>
             ))}
             {partial && (
               <p className="mt-0.5 text-xs font-medium text-amber-700">
-                Đơn khách cọc · còn {amountStillOwed(row.original).toLocaleString("en-US")}
+                Đơn khách cọc · còn {amountStillOwed(row.original).toLocaleString("vi-VN")}
               </p>
             )}
           </div>
@@ -407,7 +423,7 @@ export function OrdersPage() {
       id: "paidAmount",
       header: "Khách đã trả",
       cell: ({ row }) => (
-        <span className="font-medium tabular-nums">{row.original.paidAmount.toLocaleString("en-US")}</span>
+        <span className="font-medium tabular-nums">{row.original.paidAmount.toLocaleString("vi-VN")}</span>
       ),
     },
   ];
@@ -519,14 +535,14 @@ export function OrdersPage() {
             </Button>
           </div>
 
-          <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3">
+          <div className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3">
             {PERIOD_PRESET_OPTIONS.filter((o) => QUICK_PERIODS.includes(o.value) || o.value === preset).map((o) => (
               <button
                 key={o.value}
                 type="button"
                 onClick={() => (o.value === "custom" ? setFiltersOpen(true) : setPreset(o.value))}
                 className={cn(
-                  "h-10 shrink-0 rounded-full border bg-card px-4 text-sm",
+                  "h-10 shrink-0 grow rounded-full border bg-card px-3 text-sm",
                   preset === o.value && "border-primary bg-primary font-medium text-primary-foreground",
                 )}
               >

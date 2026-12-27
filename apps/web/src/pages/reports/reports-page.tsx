@@ -83,7 +83,7 @@ export function ReportsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>So sánh chi nhánh</CardTitle>
+            <CardTitle>So sánh cơ sở</CardTitle>
           </CardHeader>
           <CardContent>
             <table className="w-full text-sm">

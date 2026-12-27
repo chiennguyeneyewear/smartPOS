@@ -33,6 +33,7 @@ export function PosPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   // Phones show one thing at a time: the product list, or the cart.
   const [view, setView] = useState<"products" | "cart">("products");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const tabs = usePosStore((s) => s.tabs);
   const activeTabId = usePosStore((s) => s.activeTabId);
   const setCustomer = usePosStore((s) => s.setCustomer);
@@ -62,14 +63,22 @@ export function PosPage() {
   // receipt, for a shared till that serves 3 physical stores.
   const printBranch = branches?.find((b) => b.id === (receiptBranchId ?? activeBranchId));
 
-  useHotkeys("f3", (e) => {
-    e.preventDefault();
-    productSearchRef.current?.focus();
-  });
-  useHotkeys("f4", (e) => {
-    e.preventDefault();
-    customerSearchRef.current?.focus();
-  });
+  useHotkeys(
+    "f3",
+    (e) => {
+      e.preventDefault();
+      productSearchRef.current?.focus();
+    },
+    { enableOnFormTags: true },
+  );
+  useHotkeys(
+    "f4",
+    (e) => {
+      e.preventDefault();
+      customerSearchRef.current?.focus();
+    },
+    { enableOnFormTags: true },
+  );
   useHotkeys(
     "f8",
     (e) => {
@@ -225,6 +234,9 @@ export function PosPage() {
       )}
       <Button size="lg" className="w-full text-base font-semibold" disabled={tab.items.length === 0 || issuing} onClick={handleOpenCheckout}>
         {issuing ? "Đang ra hóa đơn..." : "Ra hóa đơn"}
+        {!isMobile && !issuing && (
+          <kbd className="ml-2 rounded border border-primary-foreground/40 px-1.5 font-sans text-[11px] font-medium touch:hidden">F8</kbd>
+        )}
       </Button>
     </div>
   );
@@ -276,7 +288,7 @@ export function PosPage() {
         view === "products" ? (
           <>
             <PosReminders compact />
-            <ProductPicker tab={tab} layout="list" />
+            <ProductPicker tab={tab} layout="list" categoryId={categoryId} onCategoryChange={setCategoryId} />
             <div className="shrink-0 border-t bg-card px-3 py-2">
               <button
                 type="button"
@@ -328,7 +340,7 @@ export function PosPage() {
           </div>
           <div className="flex min-w-[300px] flex-[2] flex-col border-l lg:min-w-[360px]">
             <div className="shrink-0 border-b p-2">{customerBox}</div>
-            <ProductPicker tab={tab} layout="grid" />
+            <ProductPicker tab={tab} layout="grid" categoryId={categoryId} onCategoryChange={setCategoryId} />
             <div className="shrink-0 border-t p-2">{checkoutButton}</div>
           </div>
         </div>
@@ -345,8 +357,7 @@ export function PosPage() {
         open={receiptOpen}
         onOpenChange={setReceiptOpen}
         data={receiptData}
-        title="Thanh toán thành công"
-        description="In hóa đơn cho khách. Chọn khổ giấy/máy in trong hộp thoại in."
+        title="Đã ra hóa đơn"
       />
     </div>
   );

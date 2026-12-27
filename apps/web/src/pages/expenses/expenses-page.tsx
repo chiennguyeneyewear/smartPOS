@@ -270,7 +270,7 @@ export function ExpensesPage() {
               <tr key={r.id} className="border-t">
                 <td className="p-3 font-medium">{r.payer}</td>
                 <td className="p-3">{r.content}</td>
-                <td className="whitespace-nowrap p-3 text-right font-medium tabular-nums">{r.amount.toLocaleString("en-US")}</td>
+                <td className="whitespace-nowrap p-3 text-right font-medium tabular-nums">{r.amount.toLocaleString("vi-VN")}</td>
                 <td className="p-3">{r.branchName}</td>
                 <td className="p-3 text-muted-foreground">{r.createdByName}</td>
                 <td className="p-3">
