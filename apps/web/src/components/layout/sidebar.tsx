@@ -11,7 +11,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed?: boolean; onToggle
   const { pathname } = useLocation();
 
   return (
-    <aside className={cn("flex h-full shrink-0 flex-col border-r bg-card", collapsed ? "w-16" : "w-56")}>
+    <aside className={cn("app-sidebar flex h-full shrink-0 flex-col border-r bg-card", collapsed ? "w-16" : "w-56")}>
       <div className={cn("flex h-14 items-center gap-2 border-b", collapsed ? "justify-center" : "px-4")}>
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Glasses className="h-5 w-5" strokeWidth={2} />

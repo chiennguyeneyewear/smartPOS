@@ -25,6 +25,10 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 import { TrendChart } from "./overview-chart";
 import { MoneyValue, formatCompact, formatFull } from "./dashboard-widgets";
 import type { TrendPoint } from "@/features/reports/api";
+import { RhythmCard } from "@/demo/rhythm-card";
+import { ProductArt } from "@/demo/product-art";
+import { FocusValue } from "@/demo/focus-value";
+import { useIdea } from "@/demo/ideas";
 
 const PERIODS: { value: DemoPreset; label: string }[] = [
   { value: "today", label: "Hôm nay" },
@@ -172,7 +176,9 @@ function Kpi({
       className="relative flex min-w-0 flex-col items-start bg-card px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:px-5"
     >
       <span className="block text-xs leading-4 text-muted-foreground">{label}</span>
-      <span className="mt-1 block h-7 text-lg font-semibold leading-7 tabular-nums tracking-tight sm:text-2xl">{value}</span>
+      <span className="mt-1 block h-7 text-lg font-semibold leading-7 tabular-nums tracking-tight sm:text-2xl">
+        <FocusValue value={current}>{value}</FocusValue>
+      </span>
       <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-muted-foreground">
         {!ready ? (
           "…"
@@ -224,6 +230,8 @@ export function OverviewPage() {
   const [showPrevious, setShowPrevious] = useState(true);
   const [showOrders, setShowOrders] = useState(true);
   const slot = useTopbarSlot();
+  const rhythm = useIdea("nhip");
+  const drawn = useIdea("tranh");
   // So sánh các cơ sở và việc cần xử lý chỉ dành cho admin, giống trang trước.
   const isAdmin = useAuthStore((s) => s.user?.role === "admin");
   const firstBranchId = useAuthStore((s) => s.user?.branches[0]?.id ?? "");
@@ -699,6 +707,8 @@ export function OverviewPage() {
             </Card>
         )}
 
+        {isAdmin && rhythm && <RhythmCard branchId={branchId} />}
+
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className={CARD}>
             <CardHead title="Bán chạy nhất" meta="Số lượng bán" />
@@ -706,6 +716,7 @@ export function OverviewPage() {
               {(products ?? []).map((p, i) => (
                 <li key={p.productId} className="flex items-center gap-3 py-3 text-sm">
                   <span className="w-4 shrink-0 tabular-nums text-muted-foreground">{i + 1}</span>
+                  {drawn && <ProductArt name={p.name} className="-my-1 h-9 w-11 shrink-0 rounded-md p-0.5" />}
                   <span className="min-w-0 flex-1 leading-5">{p.name}</span>
                   <span
                     className={cn("shrink-0 font-medium tabular-nums", p.quantity === topProduct && "text-primary")}

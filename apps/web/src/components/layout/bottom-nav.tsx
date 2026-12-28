@@ -35,7 +35,7 @@ export function BottomNav() {
   const moreActive = rest.some((item) => pathname.startsWith(item.to));
 
   return (
-    <nav className="shrink-0 border-t bg-card pb-safe md:hidden" aria-label="Điều hướng chính">
+    <nav className="app-bottomnav shrink-0 border-t bg-card pb-safe md:hidden" aria-label="Điều hướng chính">
       <div className="flex">
         {bar.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} className={({ isActive }) => itemClass(isActive)}>

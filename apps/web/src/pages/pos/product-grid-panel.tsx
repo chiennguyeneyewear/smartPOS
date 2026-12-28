@@ -4,6 +4,8 @@ import type { ProductSummary } from "@smartpos/shared";
 import { useCategories, useProducts } from "@/features/products/hooks";
 import { usePosStore, type PosTab } from "@/stores/pos-store";
 import { formatCurrency, cn } from "@/lib/utils";
+import { ProductArt } from "@/demo/product-art";
+import { useIdea } from "@/demo/ideas";
 
 const PAGE_SIZE = 18;
 
@@ -24,6 +26,7 @@ export function ProductPicker({
   onCategoryChange: (id: string | null) => void;
 }) {
   const [page, setPage] = useState(1);
+  const drawn = useIdea("tranh");
   useEffect(() => setPage(1), [categoryId]);
   const { data: categories } = useCategories();
   const addItem = usePosStore((s) => s.addItem);
@@ -91,7 +94,7 @@ export function ProductPicker({
     .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0));
   const chips = groups.length > 1 && (
     <div
-      className="flex shrink-0 gap-1.5 overflow-x-auto border-b bg-card p-2 scrollbar-none"
+      className="pos-chips flex shrink-0 gap-1.5 overflow-x-auto border-b bg-card p-2 scrollbar-none"
       // a mouse wheel moves the row sideways, there is no scrollbar to drag
       onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}
     >
@@ -151,10 +154,12 @@ export function ProductPicker({
                   quantity > 0 && "border-primary",
                 )}
               >
-                {product.imageUrl && (
+                {product.imageUrl ? (
                   <span className="mb-2 block aspect-[4/3] w-full overflow-hidden rounded-md bg-muted">
                     <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
                   </span>
+                ) : (
+                  drawn && <ProductArt name={product.name} className="mb-2 h-12 w-full shrink-0 rounded-md py-1" />
                 )}
                 <span className={cn("line-clamp-3 text-[13px] font-medium leading-snug", quantity > 0 && "pr-5")}>
                   {product.name}
@@ -178,11 +183,14 @@ export function ProductPicker({
 }
 
 function ProductRow({ product, quantity, onAdd }: { product: ProductSummary; quantity: number; onAdd: () => void }) {
+  const drawn = useIdea("tranh");
   return (
     <button type="button" onClick={onAdd} className="flex min-h-16 w-full items-center gap-3 px-3 py-2.5 text-left active:bg-accent">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
         {product.imageUrl ? (
           <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
+        ) : drawn ? (
+          <ProductArt name={product.name} className="h-full w-full p-1" />
         ) : (
           <Glasses className="h-6 w-6 text-muted-foreground/60" strokeWidth={1.5} />
         )}

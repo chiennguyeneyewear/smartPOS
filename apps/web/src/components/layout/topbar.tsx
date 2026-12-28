@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { UserMenu } from "@/components/shared/user-menu";
+import { DemoButtons } from "@/demo/idea-panel";
 import { InvoiceNotifications } from "./invoice-notifications";
 import { pageTitle } from "./nav-items";
 
@@ -10,10 +11,11 @@ export function Topbar() {
   const { pathname } = useLocation();
 
   return (
-    <header className="shrink-0 border-b bg-card pt-safe">
+    <header className="app-topbar shrink-0 border-b bg-card pt-safe">
       <div className="flex h-14 items-center justify-end gap-2 px-3 md:h-14 md:px-4">
         <p className="mr-auto truncate text-lg font-semibold md:hidden">{pageTitle(pathname)}</p>
         <div id={TOPBAR_SLOT_ID} className="mr-auto hidden min-w-0 items-center gap-3 lg:flex" />
+        <DemoButtons />
         <InvoiceNotifications />
         <UserMenu />
       </div>

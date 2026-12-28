@@ -9,6 +9,8 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCategories, useDeleteProduct, useProducts } from "@/features/products/hooks";
+import { ProductArt } from "@/demo/product-art";
+import { useIdea } from "@/demo/ideas";
 import { ProductFormDialog, ProductPhoto } from "./product-form-dialog";
 import { ProductImportDialog } from "./product-import-dialog";
 import { CategoryFilter } from "./category-filter";
@@ -21,6 +23,7 @@ function formatNumber(value: number): string {
 
 export function ProductsPage() {
   const isMobile = useIsMobile();
+  const drawn = useIdea("tranh");
   const activeBranchId = useAuthStore((s) => s.activeBranchId);
   // Cashiers (CS1/CS2/CS3) only browse and create: no cost price, stock value, edit, delete or import.
   const canManage = useAuthStore((s) => s.user?.permissions.includes(PERMISSIONS.PRODUCTS_MANAGE) ?? false);
@@ -271,7 +274,13 @@ export function ProductsPage() {
                 <li key={p.id} className={cn("rounded-xl border bg-card", isExpanded && "border-primary")}>
                   <button type="button" onClick={() => toggleExpanded(p.id)} className="flex w-full gap-3 p-3 text-left">
                     <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-                      {p.images.length > 0 ? <ProductPhoto id={p.images[0]!.id} /> : <Glasses className="h-6 w-6" />}
+                      {p.images.length > 0 ? (
+                        <ProductPhoto id={p.images[0]!.id} />
+                      ) : drawn ? (
+                        <ProductArt name={p.name} className="h-full w-full p-1" />
+                      ) : (
+                        <Glasses className="h-6 w-6" />
+                      )}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium leading-snug">{p.name}</span>
@@ -371,7 +380,18 @@ export function ProductsPage() {
                         </td>
                       )}
                       <td className="whitespace-nowrap p-3">{p.sku}</td>
-                      <td className="min-w-[220px] p-3 font-medium">{p.name}</td>
+                      <td className="min-w-[220px] p-3 font-medium">
+                        {drawn ? (
+                          <span className="flex items-center gap-3">
+                            {p.images.length === 0 && (
+                              <ProductArt name={p.name} category={category?.name} className="-my-1.5 h-9 w-12 shrink-0 rounded-md p-0.5" />
+                            )}
+                            {p.name}
+                          </span>
+                        ) : (
+                          p.name
+                        )}
+                      </td>
                       <td className="whitespace-nowrap p-3">{category?.name ?? "Chưa phân loại"}</td>
                       <td className="whitespace-nowrap p-3 text-right">{formatNumber(p.sellPrice)}</td>
                       {canManage && <td className="whitespace-nowrap p-3 text-right">{formatNumber(p.costPrice)}</td>}

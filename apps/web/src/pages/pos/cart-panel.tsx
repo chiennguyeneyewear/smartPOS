@@ -5,6 +5,8 @@ import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { LineDiscountPopover } from "./line-discount-popover";
 import { StaffSelect, InlineStaffSelect } from "./staff-select";
+import { ProductArt } from "@/demo/product-art";
+import { useIdea } from "@/demo/ideas";
 
 interface CartPanelProps {
   tab: PosTab;
@@ -57,12 +59,17 @@ function FitterBlock({ tab }: { tab: PosTab }) {
 // Computer and tablet: compact rows next to the product grid.
 export function CartPanel({ tab }: CartPanelProps) {
   const actions = useLineActions(tab);
+  const drawn = useIdea("tranh");
   const [openDiscountLineId, setOpenDiscountLineId] = useState<string | null>(null);
 
   if (tab.items.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-        <Glasses className="h-10 w-10 text-muted-foreground/40" strokeWidth={1.25} />
+        {drawn ? (
+          <ProductArt name="Gọng kính" className="focus-in h-24 w-36 rounded-2xl p-3" />
+        ) : (
+          <Glasses className="h-10 w-10 text-muted-foreground/40" strokeWidth={1.25} />
+        )}
         <p className="text-sm font-medium">Chưa có sản phẩm nào</p>
         <p className="text-[13px] text-muted-foreground">Chọn sản phẩm bên phải hoặc gõ mã hàng rồi bấm Enter</p>
       </div>
@@ -75,7 +82,7 @@ export function CartPanel({ tab }: CartPanelProps) {
         {numberedLines(tab).map(({ line, number }) => {
           const hasDiscount = getLineUnitDiscount(line) > 0;
           return (
-            <div key={line.lineId} className="border-b px-3 py-2.5 last:border-0">
+            <div key={line.lineId} className="cart-line border-b px-3 py-2.5 last:border-0">
               <div className="flex items-center gap-2">
                 <span className="w-4 shrink-0 text-center text-sm text-muted-foreground">{number}</span>
                 <button
@@ -86,6 +93,7 @@ export function CartPanel({ tab }: CartPanelProps) {
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
+                {drawn && <ProductArt name={line.name} className="h-8 w-10 shrink-0 rounded-md p-0.5" />}
                 <span className="shrink-0 text-xs text-muted-foreground">{line.sku}</span>
                 <p className="min-w-0 flex-1 text-sm font-medium leading-snug">{line.name}</p>
                 <button
@@ -173,12 +181,17 @@ function QuantityStepper({ line, onChange }: { line: CartLine; onChange: (quanti
 // Phone: one card per line, with finger-sized buttons.
 export function MobileCart({ tab, onBrowse }: CartPanelProps & { onBrowse: () => void }) {
   const actions = useLineActions(tab);
+  const drawn = useIdea("tranh");
   const [openDiscountLineId, setOpenDiscountLineId] = useState<string | null>(null);
 
   if (tab.items.length === 0) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <Glasses className="h-12 w-12 text-muted-foreground/40" strokeWidth={1.25} />
+        {drawn ? (
+          <ProductArt name="Gọng kính" className="focus-in h-24 w-36 rounded-2xl p-3" />
+        ) : (
+          <Glasses className="h-12 w-12 text-muted-foreground/40" strokeWidth={1.25} />
+        )}
         <p className="text-sm text-muted-foreground">Giỏ hàng đang trống</p>
         <Button onClick={onBrowse}>Chọn sản phẩm</Button>
       </div>
@@ -190,8 +203,9 @@ export function MobileCart({ tab, onBrowse }: CartPanelProps & { onBrowse: () =>
       {numberedLines(tab).map(({ line }) => {
         const hasDiscount = getLineUnitDiscount(line) > 0;
         return (
-          <div key={line.lineId} className="rounded-xl border bg-card p-3">
+          <div key={line.lineId} className="cart-line rounded-xl border bg-card p-3">
             <div className="flex items-start gap-2">
+              {drawn && <ProductArt name={line.name} className="h-11 w-11 shrink-0 rounded-lg p-0.5" />}
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-medium leading-snug">{line.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{line.sku}</p>
