@@ -58,6 +58,24 @@ function weekdayLabel(dayIndex: number): string {
   return WEEKDAY_LABELS[dayIndex as 0 | 1 | 2 | 3 | 4 | 5 | 6];
 }
 
+// Số đơn theo thứ và giờ (giờ Việt Nam) trong vài tuần gần nhất, để chủ tiệm xếp người trực.
+// grid[thứ][giờ]: thứ 0 là Thứ Hai, 6 là Chủ nhật.
+export async function getBusyHours(branchId: string | undefined, weeks: number) {
+  const from = new Date(Date.now() - weeks * 7 * 24 * 60 * 60 * 1000);
+  const invoices = await prisma.invoice.findMany({
+    where: dateFilter({ branchId, from: from.toISOString() }),
+    select: { completedAt: true },
+  });
+
+  const grid = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
+  for (const invoice of invoices) {
+    if (!invoice.completedAt) continue;
+    const vn = toVnParts(invoice.completedAt);
+    grid[(vn.day + 6) % 7]![vn.hours]! += 1;
+  }
+  return grid;
+}
+
 export async function getRevenueOverTime(
   range: DateRange,
   groupBy: "day" | "week" | "month" | "hour" | "weekday" = "day",

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Glasses, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { ProductSummary } from "@smartpos/shared";
 import { useCategories, useProducts } from "@/features/products/hooks";
 import { usePosStore, type PosTab } from "@/stores/pos-store";
 import { formatCurrency, cn } from "@/lib/utils";
+import { ProductArt } from "@/components/shared/product-art";
 
 const PAGE_SIZE = 18;
 
@@ -151,10 +152,12 @@ export function ProductPicker({
                   quantity > 0 && "border-primary",
                 )}
               >
-                {product.imageUrl && (
+                {product.imageUrl ? (
                   <span className="mb-2 block aspect-[4/3] w-full overflow-hidden rounded-md bg-muted">
                     <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
                   </span>
+                ) : (
+                  <ProductArt name={product.name} className="mb-2 h-12 w-full shrink-0 rounded-md py-1" />
                 )}
                 <span className={cn("line-clamp-3 text-[13px] font-medium leading-snug", quantity > 0 && "pr-5")}>
                   {product.name}
@@ -184,7 +187,7 @@ function ProductRow({ product, quantity, onAdd }: { product: ProductSummary; qua
         {product.imageUrl ? (
           <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
         ) : (
-          <Glasses className="h-6 w-6 text-muted-foreground/60" strokeWidth={1.5} />
+          <ProductArt name={product.name} className="h-full w-full p-1" />
         )}
       </span>
       <span className="min-w-0 flex-1">

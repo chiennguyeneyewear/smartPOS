@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchBranchComparison,
+  fetchBusyHours,
   fetchCategoryPerformance,
   fetchCustomerInsights,
   fetchDashboardSummary,
@@ -22,6 +23,14 @@ export function useRevenueReport(params: ReportRange & { groupBy?: "day" | "week
     queryKey: ["reports", "revenue", params],
     queryFn: () => fetchRevenue(params),
     refetchInterval: 60_000,
+  });
+}
+
+export function useBusyHours(branchId?: string) {
+  return useQuery({
+    queryKey: ["reports", "busy-hours", branchId ?? "all"],
+    queryFn: () => fetchBusyHours({ branchId }),
+    refetchInterval: 5 * 60_000,
   });
 }
 

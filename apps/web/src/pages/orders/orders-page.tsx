@@ -28,6 +28,7 @@ import type { InvoiceListItem } from "@/features/sales/api";
 import { useUsers } from "@/features/users/hooks";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBranches } from "@/features/branches/hooks";
+import { BranchMark } from "@/components/shared/branch-mark";
 
 // PENDING is not a real method: it stands for one-tap invoices whose payment is still to be confirmed.
 type PayMethod = "CASH" | "BANK_TRANSFER" | "CARD" | "DEBT" | "PENDING" | "PARTIAL";
@@ -59,6 +60,7 @@ function InvoiceCard({ invoice }: { invoice: InvoiceListItem }) {
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
         {invoice.code} · {formatDateTime(invoice.createdAt)} · {invoice.createdByName}
+        <BranchMark branchId={invoice.branchId} className="ml-2 align-middle" />
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {cancelled && <span className={cn(pill, "bg-destructive/10 text-destructive")}>Đã hủy</span>}
@@ -343,7 +345,16 @@ export function OrdersPage() {
         />
       ),
     },
-    { accessorKey: "code", header: "Mã hóa đơn" },
+    {
+      accessorKey: "code",
+      header: "Mã hóa đơn",
+      cell: ({ row }) => (
+        <div>
+          {row.original.code}
+          <BranchMark branchId={row.original.branchId} className="mt-0.5 flex text-xs text-muted-foreground" />
+        </div>
+      ),
+    },
     {
       id: "createdAt",
       header: "Thời gian",

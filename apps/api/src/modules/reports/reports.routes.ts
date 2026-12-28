@@ -23,6 +23,14 @@ export function registerReportRoutes(app: FastifyInstance) {
     return { data };
   });
 
+  // Bảng "Giờ đông khách" ở Tổng quan.
+  app.get("/reports/busy-hours", { preHandler: guard }, async (request) => {
+    const query = request.query as { branchId?: string };
+    // Người không phải admin chỉ xem được cơ sở đã qua kiểm tra quyền, kể cả khi đường dẫn không ghi branchId.
+    const branchId = request.authUser!.role === ROLES.ADMIN ? query.branchId : request.activeBranchId;
+    return { data: await reportsService.getBusyHours(branchId, 4) };
+  });
+
   app.get("/reports/dashboard-summary", { preHandler: guard }, async (request) => {
     const query = request.query as { branchId?: string; from?: string; to?: string; createdById?: string };
     // Fallback only (the frontend always sends from/to) — anchored to

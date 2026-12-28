@@ -33,7 +33,7 @@ export function AppShell() {
       </div>
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar />
-        <main ref={mainRef} className="flex-1 overflow-auto overscroll-contain bg-muted/50 p-3 md:p-5">
+        <main ref={mainRef} className="app-main flex-1 overflow-auto overscroll-contain bg-muted/50 p-3 md:p-5">
           {isMobile && <InstallHint />}
           {/* keyed, so a page that failed to download does not keep its error on the next one */}
           <PageBoundary key={pathname}>

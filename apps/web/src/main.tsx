@@ -5,8 +5,13 @@ import { BrowserRouter } from "react-router-dom";
 import { queryClient } from "@/app/query-client";
 import { Toaster } from "@/components/ui/toaster";
 import { PrintReceiptRoot } from "@/components/shared/print-receipt-root";
+import { QuickSearch } from "@/components/shared/quick-search";
+import { startTheme } from "@/stores/theme-store";
 import App from "./App";
 import "./index.css";
+import "./effects.css";
+
+startTheme();
 
 // After a new deploy the old page files are gone from the server: reload once to pick up the new ones.
 window.addEventListener("vite:preloadError", () => {
@@ -23,6 +28,7 @@ createRoot(document.getElementById("root")!).render(
         <App />
         <Toaster />
         <PrintReceiptRoot />
+        <QuickSearch />
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

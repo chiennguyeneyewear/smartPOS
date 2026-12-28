@@ -25,6 +25,9 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 import { TrendChart } from "./overview-chart";
 import { MoneyValue, formatCompact, formatFull } from "./dashboard-widgets";
 import type { TrendPoint } from "@/features/reports/api";
+import { BusyHoursCard } from "./busy-hours-card";
+import { ProductArt } from "@/components/shared/product-art";
+import { FocusValue } from "@/components/shared/focus-value";
 
 const PERIODS: { value: DemoPreset; label: string }[] = [
   { value: "today", label: "Hôm nay" },
@@ -172,7 +175,9 @@ function Kpi({
       className="relative flex min-w-0 flex-col items-start bg-card px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:px-5"
     >
       <span className="block text-xs leading-4 text-muted-foreground">{label}</span>
-      <span className="mt-1 block h-7 text-lg font-semibold leading-7 tabular-nums tracking-tight sm:text-2xl">{value}</span>
+      <span className="mt-1 block h-7 text-lg font-semibold leading-7 tabular-nums tracking-tight sm:text-2xl">
+        <FocusValue value={current}>{value}</FocusValue>
+      </span>
       <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-muted-foreground">
         {!ready ? (
           "…"
@@ -699,6 +704,8 @@ export function OverviewPage() {
             </Card>
         )}
 
+        {isAdmin && <BusyHoursCard branchId={branchId} />}
+
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className={CARD}>
             <CardHead title="Bán chạy nhất" meta="Số lượng bán" />
@@ -706,6 +713,7 @@ export function OverviewPage() {
               {(products ?? []).map((p, i) => (
                 <li key={p.productId} className="flex items-center gap-3 py-3 text-sm">
                   <span className="w-4 shrink-0 tabular-nums text-muted-foreground">{i + 1}</span>
+                  <ProductArt name={p.name} className="-my-1 h-9 w-11 shrink-0 rounded-md p-0.5" />
                   <span className="min-w-0 flex-1 leading-5">{p.name}</span>
                   <span
                     className={cn("shrink-0 font-medium tabular-nums", p.quantity === topProduct && "text-primary")}

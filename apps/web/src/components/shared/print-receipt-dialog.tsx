@@ -7,6 +7,7 @@ import { formatCurrency } from "@/lib/utils";
 import { canShareImages, shareImages } from "@/lib/share-image";
 import { toast } from "@/stores/toast-store";
 import { usePrintReceiptStore, type ReceiptData } from "@/stores/print-receipt-store";
+import { ReceiptSlip } from "./receipt-slip";
 
 interface PrintReceiptDialogProps {
   open: boolean;
@@ -41,9 +42,8 @@ export function PrintReceiptDialog({
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
 
         {data && (
-          <div className="rounded-md bg-secondary p-3 text-center">
-            <p className="text-xs text-muted-foreground">Mã hóa đơn: {data.code}</p>
-            <p className="text-2xl font-semibold tabular-nums text-primary">{formatCurrency(data.totalAmount)}</p>
+          <div className="rounded-md bg-secondary px-2 pb-3 pt-2">
+            <ReceiptSlip data={data} />
           </div>
         )}
 

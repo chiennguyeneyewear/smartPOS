@@ -25,6 +25,10 @@ import { CustomerSearchBox } from "./customer-search-box";
 import { PosReminders } from "./pos-reminders";
 import { CustomerFormDialog } from "@/components/shared/customer-form-dialog";
 import { PrintSettingsPopover } from "./print-settings-popover";
+import { QuickSearchButton } from "@/components/shared/quick-search";
+import { ReceiptSummary } from "./receipt-summary";
+import { FocusValue } from "@/components/shared/focus-value";
+import { BranchMark } from "@/components/shared/branch-mark";
 
 export function PosPage() {
   const activeBranchId = useAuthStore((s) => s.activeBranchId);
@@ -229,6 +233,11 @@ export function PosPage() {
 
   const checkoutButton = (
     <div>
+      {isMobile && (
+        <div className="flex justify-center">
+          <BranchMark branchId={activeBranchId} prefix="Đơn tính cho " className="mb-1.5 text-[13px] text-muted-foreground" />
+        </div>
+      )}
       {tab.items.length > 0 && missing.length > 0 && (
         <p className="mb-1.5 text-center text-[13px] text-amber-700">Còn thiếu: {missing.join(", ")}</p>
       )}
@@ -255,7 +264,7 @@ export function PosPage() {
         </div>
       )}
 
-      <div className="shrink-0 bg-primary pt-safe">
+      <div className="pos-header shrink-0 bg-primary pt-safe">
         <div className="flex h-14 items-center gap-2 px-2">
           {isMobile ? (
             view === "cart" && (
@@ -272,7 +281,17 @@ export function PosPage() {
             </>
           )}
           <InvoiceTabsBar />
+          {!isMobile && (
+            <BranchMark
+              branchId={activeBranchId}
+              prefix="Bán cho "
+              className="h-8 shrink-0 rounded-full bg-card px-3 text-[13px] font-medium text-foreground shadow-sm"
+            />
+          )}
           <div className="flex shrink-0 items-center gap-1">
+            {!isMobile && (
+              <QuickSearchButton className="text-primary-foreground/80 hover:bg-white/10 hover:text-primary-foreground" />
+            )}
             {printButton}
             {userMenu}
           </div>
@@ -309,7 +328,11 @@ export function PosPage() {
                 <span className="min-w-0 flex-1 truncate text-left font-medium">
                   {tab.customer?.name ?? (tab.items.length > 0 ? "Xem giỏ hàng" : "Giỏ hàng trống, chọn khách")}
                 </span>
-                {tab.items.length > 0 && <span className="text-base font-semibold tabular-nums">{formatCurrency(total)}</span>}
+                {tab.items.length > 0 && (
+                  <FocusValue value={total} className="text-base font-semibold tabular-nums">
+                    {formatCurrency(total)}
+                  </FocusValue>
+                )}
                 <ChevronRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
@@ -320,9 +343,8 @@ export function PosPage() {
             <div className="shrink-0 border-b p-2">{customerBox}</div>
             <MobileCart key={tab.id} tab={tab} onBrowse={() => setView("products")} />
             <div className="shrink-0 border-t bg-card px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              <div className="mb-2 flex items-baseline justify-between">
-                <span className="text-sm text-muted-foreground">Tổng tiền hàng</span>
-                <span className="text-2xl font-semibold tabular-nums text-primary">{formatCurrency(total)}</span>
+              <div className="-mx-3 -mt-2 mb-2 bg-muted/60 px-3 pb-2 pt-1.5">
+                <ReceiptSummary tab={tab} total={total} compact />
               </div>
               {checkoutButton}
             </div>
@@ -333,9 +355,8 @@ export function PosPage() {
           <div className="flex min-w-0 flex-[3] flex-col lg:min-w-[420px]">
             <CartPanel key={tab.id} tab={tab} />
             <PosReminders />
-            <div className="flex shrink-0 items-center justify-between border-t px-4 py-4">
-              <span className="text-base font-medium text-muted-foreground">Tổng tiền hàng</span>
-              <span className="text-2xl font-semibold tabular-nums text-primary">{formatCurrency(total)}</span>
+            <div className="shrink-0 bg-muted/60 px-3 pb-2 pt-1.5">
+              <ReceiptSummary tab={tab} total={total} />
             </div>
           </div>
           <div className="flex min-w-[300px] flex-[2] flex-col border-l lg:min-w-[360px]">

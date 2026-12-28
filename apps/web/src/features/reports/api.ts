@@ -69,6 +69,12 @@ export async function fetchProfit(params: ReportRange) {
   return data;
 }
 
+// grid[thứ][giờ]: số đơn bốn tuần gần nhất, thứ 0 là Thứ Hai.
+export async function fetchBusyHours(params: { branchId?: string }) {
+  const { data } = await apiClient.get<{ data: number[][] }>("/reports/busy-hours", { params });
+  return data.data;
+}
+
 export async function fetchDashboardSummary(params: { branchId?: string; from: string; to: string; createdById?: string }) {
   const { data } = await apiClient.get<DashboardSummary>("/reports/dashboard-summary", { params });
   return data;
