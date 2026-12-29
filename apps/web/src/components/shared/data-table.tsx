@@ -120,7 +120,7 @@ export function DataTable<TData>({
                 <th
                   key={header.id}
                   className={cn(
-                    "whitespace-nowrap text-left text-[13px] font-medium text-muted-foreground",
+                    "whitespace-nowrap text-left text-sm font-medium text-muted-foreground",
                     compact ? "px-2.5 py-3" : "p-3",
                   )}
                 >

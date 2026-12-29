@@ -72,9 +72,9 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
             className="pl-8 pr-10"
           />
           {!search && (
-            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border px-1.5 font-sans text-[11px] font-medium text-muted-foreground max-md:hidden touch:hidden">
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground max-md:hidden touch:hidden">
               F4
-            </kbd>
+            </span>
           )}
         </div>
         <button

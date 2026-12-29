@@ -68,7 +68,7 @@ export function InvoiceNotifications() {
           {unread > 0 && (
             <Badge
               variant="destructive"
-              className="absolute -right-1 -top-1 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]"
+              className="absolute -right-1 -top-1 h-4 min-w-4 justify-center rounded-full px-1 text-xs"
             >
               {unread > 9 ? "9+" : unread}
             </Badge>

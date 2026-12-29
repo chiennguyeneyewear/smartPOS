@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import type { PaymentMethod, PreorderSummary } from "@smartpos/shared";
 import { PageHeader } from "@/components/shared/page-header";
+import { Segmented } from "@/components/shared/segmented";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -248,6 +249,9 @@ export function PreordersPage() {
   const [cancelFor, setCancelFor] = useState<PreorderSummary | null>(null);
   const { data, isLoading } = usePreorders({ status: status || undefined });
   const orders = data ?? [];
+  // đang xem một trạng thái thì cột Trạng thái chỉ lặp lại cùng một chữ
+  const showStatus = status === "";
+  const columnCount = showStatus ? 8 : 7;
 
   const holding = orders.filter((o) => o.status === "DEPOSITED");
   const holdingTotal = holding.reduce((sum, o) => sum + o.depositAmount, 0);
@@ -318,24 +322,10 @@ export function PreordersPage() {
 
   return (
     <div className="space-y-3 md:space-y-4">
-      <PageHeader title="Đặt hàng" description="Đơn khách đặt cọc, chờ hàng về để giao" />
+      <PageHeader title="Đặt hàng" />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 md:mx-0 md:px-0">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => setStatus(f.value)}
-              className={cn(
-                "h-9 shrink-0 rounded-full border px-3.5 text-sm transition-colors touch:h-10",
-                status === f.value ? "border-primary bg-primary/10 font-medium text-primary" : "border-input bg-card text-muted-foreground hover:bg-accent",
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <Segmented value={status} onChange={setStatus} options={STATUS_FILTERS} />
         {holding.length > 0 && (
           <p className="text-sm text-muted-foreground">
             Đang giữ cọc <span className="font-semibold text-foreground">{holding.length} đơn</span> ·{" "}
@@ -358,7 +348,7 @@ export function PreordersPage() {
                 <button type="button" onClick={() => setExpandedId(open ? null : o.id)} className="block w-full p-3 text-left">
                   <span className="flex items-start justify-between gap-3">
                     <span className="min-w-0 font-medium leading-snug">{o.customer.name}</span>
-                    <StatusPill order={o} />
+                    {showStatus && <StatusPill order={o} />}
                   </span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {o.code} · {formatDateTime(o.createdAt)} · <AgePill order={o} />
@@ -392,7 +382,7 @@ export function PreordersPage() {
       ) : (
       <div className="overflow-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-sm font-semibold text-muted-foreground">
+          <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="p-3">Mã đơn</th>
               <th className="p-3">Ngày đặt</th>
@@ -400,21 +390,21 @@ export function PreordersPage() {
               <th className="p-3 text-right">Tổng đơn</th>
               <th className="p-3 text-right">Đã cọc</th>
               <th className="p-3 text-right">Còn lại</th>
-              <th className="p-3">Tiền cọc</th>
-              <th className="p-3">Trạng thái</th>
+              <th className="p-3">Cách cọc</th>
+              {showStatus && <th className="p-3">Trạng thái</th>}
             </tr>
           </thead>
           <tbody>
             {isLoading && (
               <tr>
-                <td colSpan={8} className="p-6 text-center text-muted-foreground">
+                <td colSpan={columnCount} className="p-6 text-center text-muted-foreground">
                   Đang tải dữ liệu...
                 </td>
               </tr>
             )}
             {!isLoading && orders.length === 0 && (
               <tr>
-                <td colSpan={8} className="p-6 text-center text-muted-foreground">
+                <td colSpan={columnCount} className="p-6 text-center text-muted-foreground">
                   {EMPTY_TEXT}
                 </td>
               </tr>
@@ -448,13 +438,15 @@ export function PreordersPage() {
                     <td className="whitespace-nowrap p-3">
                       <DepositPill order={o} />
                     </td>
-                    <td className="whitespace-nowrap p-3">
-                      <StatusPill order={o} />
-                    </td>
+                    {showStatus && (
+                      <td className="whitespace-nowrap p-3">
+                        <StatusPill order={o} />
+                      </td>
+                    )}
                   </tr>
                   {open && (
                     <tr className="border-t bg-primary/5">
-                      <td colSpan={8} className="p-4">
+                      <td colSpan={columnCount} className="p-4">
                         {renderDetail(o)}
                       </td>
                     </tr>

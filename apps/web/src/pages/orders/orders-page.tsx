@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Ban, Search, SlidersHorizontal, X } from "lucide-react";
+import { Ban, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { hasValidCustomerNoteForDate, type TransferAccount } from "@smartpos/shared";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable } from "@/components/shared/data-table";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -53,8 +58,8 @@ function InvoiceCard({ invoice }: { invoice: InvoiceListItem }) {
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-[15px] font-medium leading-snug">{invoice.customer?.name ?? "Khách lẻ"}</p>
-        <p className={cn("shrink-0 text-[15px] font-semibold tabular-nums", cancelled && "text-muted-foreground line-through")}>
+        <p className="min-w-0 text-base font-medium leading-snug">{invoice.customer?.name ?? "Khách lẻ"}</p>
+        <p className={cn("shrink-0 text-base font-semibold tabular-nums", cancelled && "text-muted-foreground line-through")}>
           {formatCurrency(invoice.totalAmount)}
         </p>
       </div>
@@ -70,11 +75,7 @@ function InvoiceCard({ invoice }: { invoice: InvoiceListItem }) {
         {!cancelled && invoice.paymentStatus === "PARTIAL" && (
           <span className={cn(pill, "bg-amber-100 text-amber-800")}>Còn thu {formatCurrency(amountStillOwed(invoice))}</span>
         )}
-        {methods.map((m) => (
-          <span key={m} className={cn(pill, "bg-muted text-muted-foreground")}>
-            {m}
-          </span>
-        ))}
+        {methods.length > 0 && <span className="text-xs text-muted-foreground">{methods.join(" · ")}</span>}
       </div>
     </div>
   );
@@ -374,28 +375,15 @@ export function OrdersPage() {
     },
     { accessorKey: "createdByName", header: "Người bán" },
     {
-      id: "status",
-      header: "Trạng thái",
-      cell: ({ row }) =>
-        row.original.status === "CANCELLED" ? (
-          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-            Đã hủy
-          </span>
-        ) : (
-          <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
-            Hoàn thành
-          </span>
-        ),
-    },
-    {
-      id: "subTotal",
-      header: "Tổng tiền hàng",
-      cell: ({ row }) => <span className="tabular-nums">{goodsTotal(row.original).toLocaleString("vi-VN")}</span>,
-    },
-    {
       id: "paymentMethod",
-      header: "Phương thức thanh toán",
+      header: "Thanh toán",
+      // đơn bình thường chỉ ghi cách trả tiền; chỉ đơn hủy, chờ xác nhận, còn nợ mới được tô màu
       cell: ({ row }) => {
+        if (row.original.status === "CANCELLED") {
+          return (
+            <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">Đã hủy</span>
+          );
+        }
         if (row.original.paymentStatus === "PENDING") {
           return (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Chờ xác nhận</span>
@@ -433,10 +421,21 @@ export function OrdersPage() {
       },
     },
     {
-      id: "paidAmount",
-      header: "Khách đã trả",
+      id: "subTotal",
+      header: () => <p className="text-right">Tiền hàng</p>,
       cell: ({ row }) => (
-        <span className="font-medium tabular-nums">{row.original.paidAmount.toLocaleString("vi-VN")}</span>
+        <p className={cn("text-right tabular-nums text-muted-foreground", row.original.status === "CANCELLED" && "line-through")}>
+          {goodsTotal(row.original).toLocaleString("vi-VN")}
+        </p>
+      ),
+    },
+    {
+      id: "paidAmount",
+      header: () => <p className="text-right">Khách đã trả</p>,
+      cell: ({ row }) => (
+        <p className={cn("text-right font-semibold tabular-nums", row.original.status === "CANCELLED" && "text-muted-foreground line-through")}>
+          {row.original.paidAmount.toLocaleString("vi-VN")}
+        </p>
       ),
     },
   ];
@@ -511,9 +510,44 @@ export function OrdersPage() {
     </>
   );
 
+  // tên ngắn trên hai nút chọn nhiều
+  const payText =
+    payMethods.size === PAY_METHODS.length
+      ? "Mọi cách trả"
+      : payMethods.size === 1
+        ? PAY_LABEL[[...payMethods][0]!]
+        : `${payMethods.size} cách trả`;
+  const statusText =
+    showCompleted && showCancelled ? "Mọi trạng thái" : showCompleted ? "Hoàn thành" : showCancelled ? "Đã hủy" : "Chưa chọn";
+  const menuButton = (label: string, changed: boolean) => (
+    <DropdownMenuTrigger asChild>
+      <Button variant="outline" className={cn("gap-2 bg-card font-normal", changed && "border-primary text-primary")}>
+        {label}
+        <ChevronDown className="h-4 w-4 opacity-50" />
+      </Button>
+    </DropdownMenuTrigger>
+  );
+
+  function resetFilters() {
+    setSellerId("all");
+    setPayMethods(new Set(PAY_METHODS.map((m) => m.value)));
+    setShowCompleted(true);
+    setShowCancelled(true);
+  }
+
   return (
-    <div className="space-y-3 md:space-y-4">
-      <PageHeader title="Đơn hàng" description="Toàn bộ hóa đơn đã tạo" />
+    <div className="space-y-3">
+      <PageHeader
+        title="Đơn hàng"
+        actions={
+          !isMobile && isAdmin && selectedIds.size > 0 ? (
+            <Button variant="destructive" className="gap-1.5" onClick={() => setConfirmingVoid(true)}>
+              <Ban className="h-4 w-4" />
+              Hủy đơn ({selectedIds.size})
+            </Button>
+          ) : undefined
+        }
+      />
 
       {missingNoteOnly && (
         <div className="flex items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -619,17 +653,11 @@ export function OrdersPage() {
         </>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[210px_1fr]">
-        {!isMobile && (
-          <Card className="h-fit">
-            <CardContent className="space-y-4 pt-4">{filterFields}</CardContent>
-          </Card>
-        )}
-
-        <div className="min-w-0 space-y-3">
+      <div className="min-w-0 space-y-3">
           {!isMobile && (
             <>
-          <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={codeQuery}
@@ -638,7 +666,7 @@ export function OrdersPage() {
               onBlur={() => closeSearchSoon()}
               onKeyDown={(e) => e.key === "Enter" && applySearch()}
               placeholder="Theo mã hóa đơn"
-              className="h-10 pl-9 pr-10"
+              className="bg-card pl-9 pr-10"
             />
             <button
               type="button"
@@ -687,46 +715,113 @@ export function OrdersPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-            <span className="flex flex-wrap items-center gap-x-3">
-              <span>{periodLabel}</span>
-              {byMethod.map((m) => {
-                const body = (
-                  <>
-                    {m.label}: <span className="font-medium text-foreground">{formatCurrency(m.amount)}</span>
-                  </>
-                );
-                if (m.value !== "PENDING" && m.value !== "PARTIAL") return <span key={m.value}>{body}</span>;
-                const only = payMethods.size === 1 && payMethods.has(m.value);
-                return (
-                  <button
+
+            <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
+              <SelectTrigger aria-label="Thời gian" className="w-40 bg-card">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PERIOD_PRESET_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {preset === "custom" && (
+              <>
+                <DatePicker value={customFrom} onChange={setCustomFrom} className="w-36" />
+                <DatePicker value={customTo} onChange={setCustomTo} className="w-36" />
+              </>
+            )}
+
+            {isAdmin && (
+              <Select value={sellerId} onValueChange={setSellerId}>
+                <SelectTrigger aria-label="Người bán" className={cn("w-44 bg-card", sellerId !== "all" && "border-primary text-primary")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Mọi người bán</SelectItem>
+                  {sellers?.map((seller) => (
+                    <SelectItem key={seller.id} value={seller.id}>
+                      {seller.username}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            <DropdownMenu>
+              {menuButton(payText, payMethods.size < PAY_METHODS.length)}
+              <DropdownMenuContent align="start" className="w-52">
+                {PAY_METHODS.map((m) => (
+                  <DropdownMenuCheckboxItem
                     key={m.value}
-                    type="button"
-                    aria-pressed={only}
-                    title={only ? "Hiện lại mọi đơn" : "Chỉ xem các đơn này"}
-                    onClick={() => setPayMethods(new Set(only ? PAY_METHODS.map((p) => p.value) : [m.value]))}
-                    className={cn(
-                      "rounded-md border border-transparent bg-amber-50 px-1.5 hover:border-amber-400",
-                      only && "border-amber-500",
-                    )}
+                    checked={payMethods.has(m.value)}
+                    onSelect={(e) => e.preventDefault()}
+                    onCheckedChange={() => togglePayMethod(m.value)}
                   >
-                    {body}
-                  </button>
-                );
-              })}
-            </span>
-            <div className="flex items-center gap-3">
-              {isAdmin && selectedIds.size > 0 && (
-                <Button variant="destructive" size="sm" onClick={() => setConfirmingVoid(true)}>
-                  <Ban className="mr-1.5 h-4 w-4" />
-                  Hủy đơn ({selectedIds.size})
-                </Button>
-              )}
-              <span>
-                {completedInvoices.length} hóa đơn · Tổng{" "}
-                <span className="font-semibold text-foreground">{formatCurrency(total)}</span>
-              </span>
+                    {m.label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+              {menuButton(statusText, !(showCompleted && showCancelled))}
+              <DropdownMenuContent align="start" className="w-44">
+                <DropdownMenuCheckboxItem checked={showCompleted} onSelect={(e) => e.preventDefault()} onCheckedChange={(v) => setShowCompleted(v === true)}>
+                  Hoàn thành
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={showCancelled} onSelect={(e) => e.preventDefault()} onCheckedChange={(v) => setShowCancelled(v === true)}>
+                  Đã hủy
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {activeFilters > 0 && (
+              <Button variant="ghost" className="gap-1 text-muted-foreground" onClick={resetFilters}>
+                <X className="h-4 w-4" /> Bỏ lọc
+              </Button>
+            )}
+          </div>
+
+          {/* tổng tiền là số to nhất; hai ô còn việc phải làm thì bấm được để lọc */}
+          <div className="flex flex-wrap items-stretch rounded-lg border bg-card">
+            <div className="min-w-[220px] border-r px-4 py-2">
+              <p className="text-xs text-muted-foreground">
+                {periodLabel} · {completedInvoices.length} hóa đơn
+              </p>
+              <p className="text-xl font-semibold tabular-nums">{formatCurrency(total)}</p>
             </div>
+            {byMethod.map((m) => {
+              const actionable = m.value === "PENDING" || m.value === "PARTIAL";
+              const only = payMethods.size === 1 && payMethods.has(m.value);
+              const body = (
+                <>
+                  <span className={cn("block text-xs", actionable ? "text-amber-700" : "text-muted-foreground")}>
+                    {m.label}
+                    {actionable && <span className="ml-1.5 underline underline-offset-2">{only ? "bỏ lọc" : "xem"}</span>}
+                  </span>
+                  <span className="block text-base font-medium leading-7 tabular-nums">{formatCurrency(m.amount)}</span>
+                </>
+              );
+              return actionable ? (
+                <button
+                  key={m.value}
+                  type="button"
+                  aria-pressed={only}
+                  onClick={() => setPayMethods(new Set(only ? PAY_METHODS.map((p) => p.value) : [m.value]))}
+                  className={cn("px-4 py-2 text-left hover:bg-amber-50", only && "bg-amber-50")}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div key={m.value} className="px-4 py-2">
+                  {body}
+                </div>
+              );
+            })}
           </div>
             </>
           )}
@@ -758,7 +853,6 @@ export function OrdersPage() {
             )}
             renderCard={(row) => <InvoiceCard invoice={row} />}
           />
-        </div>
       </div>
 
       <Dialog open={confirmingVoid} onOpenChange={setConfirmingVoid}>

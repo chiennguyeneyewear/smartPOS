@@ -1,16 +1,15 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Glasses } from "lucide-react";
 import { loginSchema, type LoginInput } from "@smartpos/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { InstallHint } from "@/components/layout/install-hint";
 import { useLogin } from "@/features/auth/hooks";
 import { useAuthStore } from "@/stores/auth-store";
-import { ProductArt } from "@/components/shared/product-art";
 
 export function LoginPage() {
   const login = useLogin();
@@ -27,10 +26,10 @@ export function LoginPage() {
       <div className="w-full max-w-sm py-4">
         <Card>
           <CardHeader className="items-center text-center">
-            {/* gọng kính "lấy nét" khi mở trang */}
-            <ProductArt name="Gọng kính" className="focus-in mb-2 h-20 w-32 rounded-xl p-2" />
+            <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Glasses className="h-6 w-6" />
+            </div>
             <CardTitle className="text-xl">SmartPOS</CardTitle>
-            <CardDescription>Đăng nhập để bán hàng và quản lý cửa hàng</CardDescription>
           </CardHeader>
           <CardContent>
             {sessionNotice && (

@@ -1,7 +1,4 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/shared/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
 import { useReportBranchId } from "@/hooks/use-report-branch-id";
 import {
   useBranchComparisonReport,
@@ -10,6 +7,7 @@ import {
   useStockValueReport,
   useTopProductsReport,
 } from "@/features/reports/hooks";
+import { ReportTable, RevenueChart, StatStrip, money } from "./report-parts";
 
 export function ReportsPage() {
   const reportBranchId = useReportBranchId();
@@ -20,85 +18,31 @@ export function ReportsPage() {
   const { data: profit } = useProfitReport({ branchId: reportBranchId });
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Phân tích kinh doanh" description="Doanh thu, lợi nhuận &amp; hiệu suất bán hàng" />
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardDescription>Doanh thu</CardDescription>
-            <CardTitle className="text-xl">{formatCurrency(profit?.revenue ?? 0)}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Lợi nhuận gộp</CardDescription>
-            <CardTitle className="text-xl text-success">{formatCurrency(profit?.profit ?? 0)}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Giá trị tồn kho</CardDescription>
-            <CardTitle className="text-xl">{formatCurrency(stockValue?.totalValue ?? 0)}</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Doanh thu theo ngày</CardTitle>
-        </CardHeader>
-        <CardContent className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={revenue ?? []}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-              <XAxis dataKey="period" fontSize={12} />
-              <YAxis fontSize={12} tickFormatter={(v) => `${v / 1000}k`} />
-              <Tooltip formatter={(value: number) => [formatCurrency(value), "Doanh thu"]} />
-              <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Top sản phẩm bán chạy</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <table className="w-full text-sm">
-              <tbody>
-                {topProducts?.map((p) => (
-                  <tr key={p.productId} className="border-b last:border-0">
-                    <td className="py-1.5">{p.name}</td>
-                    <td className="py-1.5 text-right text-muted-foreground">{p.quantity}</td>
-                    <td className="py-1.5 text-right font-medium">{formatCurrency(p.revenue)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>So sánh cơ sở</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <table className="w-full text-sm">
-              <tbody>
-                {branchComparison?.map((b) => (
-                  <tr key={b.branchId} className="border-b last:border-0">
-                    <td className="py-1.5">{b.branchName}</td>
-                    <td className="py-1.5 text-right text-muted-foreground">{b.invoiceCount} đơn</td>
-                    <td className="py-1.5 text-right font-medium">{formatCurrency(b.revenue)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+    <div className="space-y-3">
+      <PageHeader title="Phân tích kinh doanh" />
+      <p className="text-sm text-muted-foreground">Số liệu từ trước đến nay</p>
+      <StatStrip
+        items={[
+          { label: "Doanh thu", value: money(profit?.revenue) },
+          { label: "Lợi nhuận gộp", value: money(profit?.profit) },
+          { label: "Giá trị tồn kho", value: money(stockValue?.totalValue) },
+        ]}
+      />
+      <RevenueChart data={revenue} />
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <ReportTable
+          title="Sản phẩm bán chạy"
+          head={["Sản phẩm", "Số lượng", "Doanh thu"]}
+          rows={topProducts?.map((p) => ({ key: p.productId, cells: [p.name, p.quantity, money(p.revenue)] }))}
+        />
+        <ReportTable
+          title="So sánh cơ sở"
+          head={["Cơ sở", "Số hóa đơn", "Doanh thu"]}
+          rows={branchComparison?.map((b) => ({
+            key: b.branchId,
+            cells: [b.branchName, b.invoiceCount, money(b.revenue)],
+          }))}
+        />
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ export function useCheckoutInvoice() {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
       queryClient.invalidateQueries({ queryKey: ["customers"] });
-      toast({ title: "Đã ra hóa đơn", variant: "success" });
+      // không thông báo ở đây: hộp in (hoặc thông báo tự in ở quầy) đã nói "Đã ra hóa đơn"
     },
     onError: (error: unknown) => {
       const message =

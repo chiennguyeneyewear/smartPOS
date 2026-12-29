@@ -66,7 +66,7 @@ function Tile({
         )}
       </button>
       {isVideo && src && (
-        <span className="pointer-events-none absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[10px] text-white">
+        <span className="pointer-events-none absolute bottom-1 left-1 rounded bg-black/60 px-1 text-xs text-white">
           Video
         </span>
       )}

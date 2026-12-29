@@ -1,11 +1,9 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatCurrency } from "@/lib/utils";
-import { PERIOD_PRESET_OPTIONS, getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
+import { getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
 import { useReportBranchId } from "@/hooks/use-report-branch-id";
 import { useTopCustomersReport } from "@/features/reports/hooks";
+import { PeriodSelect, ReportTable, money } from "./report-parts";
 
 export function CustomersReportPage() {
   const reportBranchId = useReportBranchId();
@@ -20,49 +18,14 @@ export function CustomersReportPage() {
   const { data: topCustomers } = useTopCustomersReport({ ...rangeParams, limit: 30 });
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Báo cáo khách hàng" description="Khách hàng mua nhiều nhất theo thời gian" />
-
-      <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
-        <SelectTrigger className="max-w-xs">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {PERIOD_PRESET_OPTIONS.filter((o) => o.value !== "custom").map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Khách hàng mua nhiều nhất</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!topCustomers?.length ? (
-            <p className="p-4 text-center text-sm text-muted-foreground">Chưa có dữ liệu bán hàng trong kỳ này</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-1.5 font-medium">Khách hàng</th>
-                  <th className="py-1.5 text-right font-medium">Doanh thu</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topCustomers.map((c) => (
-                  <tr key={c.customerId} className="border-b last:border-0">
-                    <td className="py-1.5">{c.name}</td>
-                    <td className="py-1.5 text-right font-medium">{formatCurrency(c.revenue)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
+    <div className="space-y-3">
+      <PageHeader title="Báo cáo khách hàng" />
+      <PeriodSelect value={preset} onChange={setPreset} />
+      <ReportTable
+        title="Khách hàng mua nhiều nhất"
+        head={["Khách hàng", "Doanh thu"]}
+        rows={topCustomers?.map((c) => ({ key: c.customerId, cells: [c.name, money(c.revenue)] }))}
+      />
     </div>
   );
 }

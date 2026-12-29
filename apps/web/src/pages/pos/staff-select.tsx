@@ -18,8 +18,11 @@ export function StaffSelect({
   label,
   value,
   onChange,
+  inline,
 }: {
   label: string;
+  // một hàng: tên ô bên trái, danh sách bên phải
+  inline?: boolean;
   value: string | null;
   onChange: (staffId: string | null) => void;
 }) {
@@ -28,8 +31,8 @@ export function StaffSelect({
   const [manageOpen, setManageOpen] = useState(false);
 
   return (
-    <div className="min-w-0 flex-1 space-y-1">
-      <p className="text-xs text-muted-foreground">{label}</p>
+    <div className={inline ? "flex items-center gap-3" : "min-w-0 flex-1 space-y-1"}>
+      <p className={inline ? "shrink-0 text-sm text-muted-foreground" : "text-xs text-muted-foreground"}>{label}</p>
       <select
         value={value ?? ""}
         onChange={(e) => {
@@ -39,7 +42,7 @@ export function StaffSelect({
           }
           onChange(e.target.value || null);
         }}
-        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm touch:h-11"
+        className={`h-9 rounded-md border border-input bg-background px-2 text-sm touch:h-11 ${inline ? "w-56" : "w-full"}`}
       >
         <option value="">Chưa chọn</option>
         {staff?.map((s) => (
@@ -69,7 +72,7 @@ export function InlineStaffSelect({
     <select
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value || null)}
-      className="h-7 min-w-0 rounded-md border border-input bg-background px-1.5 text-xs touch:h-10 touch:flex-1"
+      className="h-7 min-w-0 rounded-md border border-input bg-background px-1.5 text-xs touch:h-10 touch:w-full touch:px-2 touch:text-sm"
     >
       <option value="">Chưa chọn</option>
       {staff?.map((s) => (

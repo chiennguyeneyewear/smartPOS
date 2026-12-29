@@ -25,6 +25,13 @@ const ROLE_LABELS: Record<string, string> = {
 
 const MENU_KEYS = Object.values(MENU_ITEMS);
 
+// Bỏ qua khóa menu cũ không còn trang (ví dụ nhà cung cấp) để không hiện chữ mã trên màn hình.
+function menuText(keys: string[]) {
+  const known = MENU_KEYS.filter((key) => keys.includes(key));
+  if (known.length === MENU_KEYS.length) return "Tất cả menu";
+  return known.map((key) => MENU_ITEM_LABELS[key]).join(", ");
+}
+
 interface FormValues {
   username: string;
   password: string;
@@ -137,25 +144,29 @@ export function UsersPage() {
 
   const columns: ColumnDef<UserRow, any>[] = [
     { accessorKey: "username", header: "Tên đăng nhập", cell: ({ row }) => <span className="font-medium">{row.original.username}</span> },
-    { accessorKey: "role", header: "Vai trò", cell: ({ getValue }) => <Badge variant="secondary">{ROLE_LABELS[getValue() as string] ?? (getValue() as string)}</Badge> },
+    { accessorKey: "role", header: "Vai trò", cell: ({ getValue }) => ROLE_LABELS[getValue() as string] ?? (getValue() as string) },
     {
       id: "menuAccess",
       header: "Menu được xem",
-      cell: ({ row }) =>
-        row.original.menuAccess.map((key) => MENU_ITEM_LABELS[key as keyof typeof MENU_ITEM_LABELS] ?? key).join(", "),
+      cell: ({ row }) => (
+        <p className="max-w-[440px] whitespace-normal leading-snug text-muted-foreground">{menuText(row.original.menuAccess)}</p>
+      ),
     },
     {
       id: "branch",
       header: "Cơ sở phụ trách",
       cell: ({ row }) => {
         const branch = row.original.branches.find((b) => b.id === row.original.defaultBranchId) ?? row.original.branches[0];
-        return branch ? `${branch.name} (${branch.code})` : "Tất cả cơ sở";
+        if (!branch) return "Tất cả cơ sở";
+        return branch.name === branch.code ? branch.name : `${branch.name} (${branch.code})`;
       },
     },
     {
       accessorKey: "isActive",
       header: "Trạng thái",
-      cell: ({ getValue }) => (getValue() ? <Badge variant="success">Hoạt động</Badge> : <Badge variant="secondary">Đã khóa</Badge>),
+      // chỉ tài khoản bị khóa mới cần nổi bật
+      cell: ({ getValue }) =>
+        getValue() ? <span className="text-muted-foreground">Hoạt động</span> : <Badge variant="destructive">Đã khóa</Badge>,
     },
     {
       id: "actions",
@@ -186,7 +197,6 @@ export function UsersPage() {
     <div>
       <PageHeader
         title="Nhân viên"
-        description="Quản lý tài khoản &amp; phân quyền"
         actions={
           <Button onClick={openCreateDialog} className="gap-1.5">
             <Plus className="h-4 w-4" /> Thêm nhân viên
@@ -201,29 +211,30 @@ export function UsersPage() {
         renderCard={(u) => {
           const branch = u.branches.find((b) => b.id === u.defaultBranchId) ?? u.branches[0];
           return (
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[15px] font-medium">{u.username}</p>
-                {u.isActive ? <Badge variant="success">Hoạt động</Badge> : <Badge variant="secondary">Đã khóa</Badge>}
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 text-base font-medium">
+                  {u.username}
+                  {!u.isActive && <Badge variant="destructive">Đã khóa</Badge>}
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {ROLE_LABELS[u.role] ?? u.role} · {branch?.name ?? "Tất cả cơ sở"}
+                </p>
               </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {ROLE_LABELS[u.role] ?? u.role} · {branch?.name ?? "Tất cả cơ sở"}
-              </p>
-              <div className="mt-2 flex gap-2">
-                <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={() => openEditDialog(u)}>
-                  <Pencil className="h-3.5 w-3.5" /> Sửa
+              <Button variant="outline" size="icon" aria-label={`Sửa ${u.username}`} onClick={() => openEditDialog(u)}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+              {u.id !== currentUserId && (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={`Xóa ${u.username}`}
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => setDeletingUser(u)}
+                >
+                  <Trash2 className="h-4 w-4" />
                 </Button>
-                {u.id !== currentUserId && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5 text-destructive hover:text-destructive"
-                    onClick={() => setDeletingUser(u)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Xóa
-                  </Button>
-                )}
-              </div>
+              )}
             </div>
           );
         }}

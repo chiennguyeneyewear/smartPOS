@@ -9,7 +9,6 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCategories, useDeleteProduct, useProducts } from "@/features/products/hooks";
-import { ProductArt } from "@/components/shared/product-art";
 import { ProductFormDialog, ProductPhoto } from "./product-form-dialog";
 import { ProductImportDialog } from "./product-import-dialog";
 import { CategoryFilter } from "./category-filter";
@@ -202,9 +201,37 @@ export function ProductsPage() {
     </Button>
   );
 
+  const deleteSelected = canManage && selectedIds.size > 0 && (
+    <Button
+      variant="outline"
+      className="gap-1.5 border-destructive text-destructive hover:bg-destructive/5"
+      onClick={() => setDeleteTarget({ ids: Array.from(selectedIds), label: `${selectedIds.size} sản phẩm đã chọn` })}
+    >
+      <Trash2 className="h-4 w-4" />
+      Xóa ({selectedIds.size})
+    </Button>
+  );
+
   return (
     <div>
-      <PageHeader title="Hàng hóa" description="Quản lý danh mục sản phẩm" />
+      <PageHeader
+        title="Hàng hóa"
+        actions={
+          // điện thoại: nút Thêm nằm cạnh ô tìm, không lặp lại ở đây
+          isMobile ? undefined : (
+            <>
+              {deleteSelected}
+              {canManage && (
+                <Button variant="outline" className="gap-1.5" onClick={() => setImportOpen(true)}>
+                  <Upload className="h-4 w-4" />
+                  Nhập Excel
+                </Button>
+              )}
+              {addButton}
+            </>
+          )
+        }
+      />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -231,31 +258,12 @@ export function ProductsPage() {
         </div>
         </div>
 
-        <div className="flex items-center gap-2 max-md:hidden">
-          {canManage && selectedIds.size > 0 && (
-            <Button
-              variant="outline"
-              className="gap-1.5 border-destructive text-destructive hover:bg-destructive/5"
-              onClick={() =>
-                setDeleteTarget({ ids: Array.from(selectedIds), label: `${selectedIds.size} sản phẩm đã chọn` })
-              }
-            >
-              <Trash2 className="h-4 w-4" />
-              Xóa ({selectedIds.size})
-            </Button>
-          )}
-          {canManage && (
-            <Button
-              variant="outline"
-              className="gap-1.5"
-              onClick={() => setImportOpen(true)}
-            >
-              <Upload className="h-4 w-4" />
-              Nhập Excel
-            </Button>
-          )}
-          {addButton}
-        </div>
+        {!isMobile && canManage && !isLoading && (
+          <p className="text-sm text-muted-foreground">
+            Giá trị tồn kho (giá vốn){" "}
+            <span className="ml-1 text-base font-semibold tabular-nums text-foreground">{formatNumber(totalStockValue)}</span>
+          </p>
+        )}
       </div>
 
       {isMobile ? (
@@ -271,13 +279,11 @@ export function ProductsPage() {
               return (
                 <li key={p.id} className={cn("rounded-xl border bg-card", isExpanded && "border-primary")}>
                   <button type="button" onClick={() => toggleExpanded(p.id)} className="flex w-full gap-3 p-3 text-left">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-                      {p.images.length > 0 ? (
+                    {p.images.length > 0 && (
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
                         <ProductPhoto id={p.images[0]!.id} />
-                      ) : (
-                        <ProductArt name={p.name} className="h-full w-full p-1" />
-                      )}
-                    </span>
+                      </span>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium leading-snug">{p.name}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">{p.sku}</span>
@@ -311,37 +317,29 @@ export function ProductsPage() {
                   <input type="checkbox" checked={allSelected} onChange={toggleAll} />
                 </th>
               )}
-              <th className="whitespace-nowrap p-3 text-left text-sm font-semibold text-muted-foreground">
+              <th className="whitespace-nowrap p-3 text-left text-sm font-medium text-muted-foreground">
                 Mã hàng
               </th>
-              <th className="whitespace-nowrap p-3 text-left text-sm font-semibold text-muted-foreground">
+              <th className="whitespace-nowrap p-3 text-left text-sm font-medium text-muted-foreground">
                 Tên hàng
               </th>
-              <th className="whitespace-nowrap p-3 text-left text-sm font-semibold text-muted-foreground">
+              <th className="whitespace-nowrap p-3 text-left text-sm font-medium text-muted-foreground">
                 Nhóm hàng
               </th>
-              <th className="whitespace-nowrap p-3 text-right text-sm font-semibold text-muted-foreground">
+              <th className="whitespace-nowrap p-3 text-right text-sm font-medium text-muted-foreground">
                 Giá bán
               </th>
               {canManage && (
-                <th className="whitespace-nowrap p-3 text-right text-sm font-semibold text-muted-foreground">
+                <th className="whitespace-nowrap p-3 text-right text-sm font-medium text-muted-foreground">
                   Giá vốn
                 </th>
               )}
-              <th className="whitespace-nowrap p-3 text-right text-sm font-semibold text-muted-foreground">
+              <th className="whitespace-nowrap p-3 text-right text-sm font-medium text-muted-foreground">
                 Tồn kho
               </th>
             </tr>
           </thead>
           <tbody>
-            {canManage && !isLoading && products.length > 0 && (
-              <tr className="border-t bg-muted/20">
-                <td colSpan={columnCount} className="whitespace-nowrap p-3 text-right font-semibold">
-                  <span className="mr-2 font-normal text-muted-foreground">Giá trị tồn kho (giá vốn)</span>
-                  {formatNumber(totalStockValue)}
-                </td>
-              </tr>
-            )}
             {isLoading && (
               <tr>
                 <td colSpan={columnCount} className="p-6 text-center text-sm text-muted-foreground">
@@ -375,16 +373,9 @@ export function ProductsPage() {
                           <input type="checkbox" checked={selectedIds.has(p.id)} onChange={() => toggleOne(p.id)} />
                         </td>
                       )}
-                      <td className="whitespace-nowrap p-3">{p.sku}</td>
-                      <td className="min-w-[220px] p-3 font-medium">
-                        <span className="flex items-center gap-3">
-                          {p.images.length === 0 && (
-                            <ProductArt name={p.name} category={category?.name} className="-my-1.5 h-9 w-12 shrink-0 rounded-md p-0.5" />
-                          )}
-                          {p.name}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap p-3">{category?.name ?? "Chưa phân loại"}</td>
+                      <td className="whitespace-nowrap p-3 text-muted-foreground">{p.sku}</td>
+                      <td className="min-w-[220px] p-3 font-medium">{p.name}</td>
+                      <td className="whitespace-nowrap p-3 text-muted-foreground">{category?.name ?? "Chưa phân loại"}</td>
                       <td className="whitespace-nowrap p-3 text-right">{formatNumber(p.sellPrice)}</td>
                       {canManage && <td className="whitespace-nowrap p-3 text-right">{formatNumber(p.costPrice)}</td>}
                       <td className="whitespace-nowrap p-3 text-right">

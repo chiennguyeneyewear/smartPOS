@@ -72,13 +72,7 @@ export function TrendChart({
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
-        <defs>
-          <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={PRIMARY} stopOpacity={0.18} />
-            <stop offset="100%" stopColor={PRIMARY} stopOpacity={0.01} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" />
+        <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
         <XAxis
           dataKey="label"
           // Trục chỉ ghi "Th 10" cho đỡ chật; năm vẫn hiện khi rê chuột.
@@ -128,8 +122,9 @@ export function TrendChart({
             type="monotone"
             dataKey="current"
             stroke={PRIMARY}
-            strokeWidth={2.5}
-            fill="url(#trendFill)"
+            strokeWidth={2}
+            fill={PRIMARY}
+            fillOpacity={0.06}
             dot={few ? { r: 3, fill: "hsl(var(--card))", stroke: PRIMARY, strokeWidth: 2 } : false}
             activeDot={{ r: 5, fill: PRIMARY, stroke: "hsl(var(--card))", strokeWidth: 2 }}
             connectNulls

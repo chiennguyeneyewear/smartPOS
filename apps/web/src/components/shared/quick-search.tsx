@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useHotkeys } from "react-hotkeys-hook";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { CornerDownLeft, Search, User } from "lucide-react";
+import { CornerDownLeft, Package, Search, User } from "lucide-react";
 import { MENU_ITEMS, type CustomerSummary, type ProductSummary } from "@smartpos/shared";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
 import { CustomerDetailDialog } from "@/components/shared/customer-detail-dialog";
@@ -17,7 +17,6 @@ import { usePosStore } from "@/stores/pos-store";
 import { toast } from "@/stores/toast-store";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useQuickSearchStore } from "@/stores/quick-search-store";
-import { ProductArt } from "./product-art";
 
 const plain = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
@@ -95,9 +94,6 @@ export function QuickSearchButton({ className }: { className?: string }) {
       )}
     >
       <Search className="h-5 w-5" strokeWidth={1.75} />
-      <kbd className="hidden rounded border border-current/30 px-1.5 font-sans text-[11px] opacity-70 xl:inline touch:hidden">
-        Ctrl K
-      </kbd>
     </button>
   );
 }
@@ -193,7 +189,7 @@ function SearchBody({
           placeholder="Số điện thoại, tên khách, tên hàng"
           className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
         />
-        <button type="button" onClick={onDone} className="shrink-0 rounded-md px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent">
+        <button type="button" onClick={onDone} className="shrink-0 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-accent">
           Đóng
         </button>
       </div>
@@ -220,7 +216,11 @@ function SearchBody({
                   <User className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />
                 </span>
               )}
-              {r.kind === "product" && <ProductArt name={r.product.name} className="h-9 w-9 shrink-0 rounded-lg p-0.5" />}
+              {r.kind === "product" && (
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                  <Package className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">
                   {r.kind === "page" ? r.label : r.kind === "customer" ? r.customer.name : r.product.name}

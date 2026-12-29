@@ -34,7 +34,7 @@ export function InvoiceTabsBar() {
             {tab.items.length > 0 && (
               <span
                 className={cn(
-                  "rounded-full px-1.5 text-[11px]",
+                  "rounded-full px-1.5 text-xs",
                   active ? "bg-primary/10 text-primary" : "bg-white/20 text-primary-foreground",
                 )}
               >

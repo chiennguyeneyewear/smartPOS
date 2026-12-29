@@ -4,7 +4,6 @@ import type { ProductSummary } from "@smartpos/shared";
 import { useCategories, useProducts } from "@/features/products/hooks";
 import { usePosStore, type PosTab } from "@/stores/pos-store";
 import { formatCurrency, cn } from "@/lib/utils";
-import { ProductArt } from "@/components/shared/product-art";
 
 const PAGE_SIZE = 18;
 
@@ -41,7 +40,7 @@ export function ProductPicker({
     tab.items.reduce((sum, line) => (line.productId === productId ? sum + line.quantity : sum), 0);
 
   const pager = totalPages > 1 && (
-    <div className="flex shrink-0 items-center justify-center gap-3 p-2 text-[13px] text-muted-foreground">
+    <div className="flex shrink-0 items-center justify-center gap-3 p-2 text-sm text-muted-foreground">
       <button
         type="button"
         aria-label="Trang trước"
@@ -103,7 +102,7 @@ export function ProductPicker({
           aria-pressed={categoryId === group.id}
           onClick={() => onCategoryChange(group.id)}
           className={cn(
-            "h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition-colors touch:h-10",
+            "h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors touch:h-10",
             categoryId === group.id ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent",
           )}
         >
@@ -139,7 +138,7 @@ export function ProductPicker({
           and the tiles move under the cashier's finger */}
       <div className="min-h-0 flex-1 overflow-auto bg-muted/50 p-2 [scrollbar-gutter:stable]">
         {status}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(116px,1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(122px,1fr))] gap-2">
           {data?.data.map((product) => {
             const quantity = inCart(product.id);
             return (
@@ -148,21 +147,19 @@ export function ProductPicker({
                 key={product.id}
                 onClick={() => addItem(product)}
                 className={cn(
-                  "relative flex min-h-[104px] flex-col rounded-lg border bg-card p-2.5 text-left transition-colors hover:border-primary active:bg-accent",
-                  quantity > 0 && "border-primary",
+                  "relative flex min-h-[88px] flex-col rounded-lg border bg-card p-2.5 text-left transition-colors hover:border-primary active:bg-accent",
+                  quantity > 0 && "border-primary bg-primary/5",
                 )}
               >
-                {product.imageUrl ? (
+                {product.imageUrl && (
                   <span className="mb-2 block aspect-[4/3] w-full overflow-hidden rounded-md bg-muted">
                     <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
                   </span>
-                ) : (
-                  <ProductArt name={product.name} className="mb-2 h-12 w-full shrink-0 rounded-md py-1" />
                 )}
-                <span className={cn("line-clamp-3 text-[13px] font-medium leading-snug", quantity > 0 && "pr-5")}>
+                <span className={cn("line-clamp-3 text-sm font-medium leading-snug", quantity > 0 && "pr-5")}>
                   {product.name}
                 </span>
-                <span className="mt-auto pt-2 text-sm font-semibold tabular-nums text-primary">
+                <span className="mt-auto pt-1.5 text-sm font-semibold tabular-nums text-primary">
                   {formatCurrency(product.sellPrice)}
                 </span>
                 {quantity > 0 && (
@@ -183,13 +180,7 @@ export function ProductPicker({
 function ProductRow({ product, quantity, onAdd }: { product: ProductSummary; quantity: number; onAdd: () => void }) {
   return (
     <button type="button" onClick={onAdd} className="flex min-h-16 w-full items-center gap-3 px-3 py-2.5 text-left active:bg-accent">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
-        {product.imageUrl ? (
-          <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <ProductArt name={product.name} className="h-full w-full p-1" />
-        )}
-      </span>
+      {product.imageUrl && <img src={product.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />}
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium leading-snug">{product.name}</span>
         <span className="mt-0.5 block text-sm font-semibold tabular-nums text-primary">{formatCurrency(product.sellPrice)}</span>

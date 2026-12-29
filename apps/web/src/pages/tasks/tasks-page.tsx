@@ -52,8 +52,8 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
 };
 
 const STATUS_TRIGGER_CLASS: Record<TaskStatus, string> = {
-  PENDING: "border-amber-300 bg-amber-50 text-amber-700",
-  DONE: "border-success/40 bg-success/10 text-success",
+  PENDING: "border-amber-300 bg-card text-amber-700",
+  DONE: "border-input bg-card text-muted-foreground",
 };
 
 // The deadline is entered as a date plus a 24-hour "HH:mm" text field: the browser's own time picker
@@ -627,7 +627,7 @@ export function TasksPage() {
         disabled={updateTask.isPending}
         onValueChange={(v) => updateTask.mutate({ id: t.id, input: { status: v as TaskStatus } })}
       >
-        <SelectTrigger className={cn("h-8 w-[165px] text-xs font-medium touch:h-10", STATUS_TRIGGER_CLASS[t.status])}>
+        <SelectTrigger className={cn("h-8 w-[176px] whitespace-nowrap touch:h-10", STATUS_TRIGGER_CLASS[t.status])}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -647,11 +647,17 @@ export function TasksPage() {
   };
 
   const columns: ColumnDef<TaskSummary, unknown>[] = [
-    { id: "createdAt", header: "Ngày giao", cell: ({ row }) => formatDateTime(row.original.createdAt) },
     {
       id: "title",
-      header: "Tên công việc",
-      cell: ({ row }) => <span className="block max-w-[260px] truncate font-medium">{row.original.title}</span>,
+      header: "Công việc",
+      cell: ({ row }) => (
+        <div className="max-w-[300px] leading-snug">
+          <p className="truncate font-medium">{row.original.title}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {row.original.assignerName} giao {formatDateTime(row.original.createdAt)}
+          </p>
+        </div>
+      ),
     },
     { id: "branch", header: "Cơ sở", cell: ({ row }) => row.original.branchName ?? "" },
     {
@@ -669,7 +675,6 @@ export function TasksPage() {
         </span>
       ),
     },
-    { id: "assigner", header: "Người giao", cell: ({ row }) => row.original.assignerName },
     { id: "assignee", header: "Người nhận", cell: ({ row }) => row.original.assigneeName },
     {
       id: "dueAt",
@@ -725,7 +730,6 @@ export function TasksPage() {
     <div>
       <PageHeader
         title="Quản lý công việc"
-        description="Giao việc và theo dõi công việc hằng ngày"
         actions={
           <div className="flex items-center gap-2 max-md:w-full">
             <Button variant="outline" className="gap-1.5" onClick={() => setManager(EMPLOYEE_KIND.ASSIGNEE)}>
@@ -750,7 +754,7 @@ export function TasksPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all_time">Tất cả</SelectItem>
+            <SelectItem value="all_time">Mọi thời gian</SelectItem>
             {PERIOD_PRESET_OPTIONS.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 {o.label}
@@ -770,7 +774,7 @@ export function TasksPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả trạng thái</SelectItem>
+            <SelectItem value="all">Mọi trạng thái</SelectItem>
             {Object.values(TASK_STATUS).map((s) => (
               <SelectItem key={s} value={s}>
                 {STATUS_LABELS[s]}
@@ -783,7 +787,7 @@ export function TasksPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả người nhận</SelectItem>
+            <SelectItem value="all">Mọi người nhận</SelectItem>
             {employees?.map((e) => (
               <SelectItem key={e.id} value={e.id}>
                 {e.name}
@@ -796,7 +800,7 @@ export function TasksPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả cơ sở</SelectItem>
+            <SelectItem value="all">Mọi cơ sở</SelectItem>
             {sortedBranches(branches).map((b) => (
               <SelectItem key={b.id} value={b.id}>
                 {b.name}
@@ -804,14 +808,10 @@ export function TasksPage() {
             ))}
           </SelectContent>
         </Select>
-        <div className="flex items-center gap-2 text-sm max-md:col-span-2 max-md:text-xs md:ml-auto">
-          <span className="rounded-full bg-amber-50 px-3 py-1 font-medium text-amber-700">
-            Chưa hoàn thành: {pendingCount}
-          </span>
-          <span className="rounded-full bg-success/10 px-3 py-1 font-medium text-success">
-            Đã hoàn thành: {doneCount}
-          </span>
-        </div>
+        <p className="text-sm text-muted-foreground max-md:col-span-2 md:ml-auto">
+          <span className="font-semibold text-foreground">{pendingCount}</span> chưa xong ·{" "}
+          <span className="font-semibold text-foreground">{doneCount}</span> đã xong
+        </p>
       </div>
 
       <DataTable
@@ -823,7 +823,7 @@ export function TasksPage() {
         isRowSelected={(row) => row.id === expandedId}
         renderCard={(t) => (
           <div>
-            <p className="text-[15px] font-medium leading-snug">{t.title}</p>
+            <p className="text-base font-medium leading-snug">{t.title}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {[t.assigneeName, t.branchName, formatDateTime(t.createdAt)].filter(Boolean).join(" · ")}
             </p>

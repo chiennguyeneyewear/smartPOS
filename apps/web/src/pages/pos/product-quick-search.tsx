@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { Glasses, Plus, Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { PERMISSIONS, ROLES } from "@smartpos/shared";
 import { ProductFormDialog } from "@/pages/inventory/product-form-dialog";
 import { useProducts } from "@/features/products/hooks";
@@ -70,9 +70,9 @@ export const ProductQuickSearch = forwardRef<HTMLInputElement, { className?: str
           enterKeyHint="done"
         />
         {!search && (
-          <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border px-1.5 font-sans text-[11px] font-medium text-muted-foreground max-md:hidden touch:hidden">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground max-md:hidden touch:hidden">
             F3
-          </kbd>
+          </span>
         )}
         {search && (
           <button
@@ -111,13 +111,9 @@ export const ProductQuickSearch = forwardRef<HTMLInputElement, { className?: str
                 onMouseDown={() => handleAdd(product.id)}
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent touch:py-3"
               >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-muted">
-                  {product.imageUrl ? (
-                    <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <Glasses className="h-4 w-4 text-muted-foreground" />
-                  )}
-                </div>
+                {product.imageUrl && (
+                  <img src={product.imageUrl} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="font-medium leading-snug">{product.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -130,7 +126,7 @@ export const ProductQuickSearch = forwardRef<HTMLInputElement, { className?: str
                     )}
                   </p>
                 </div>
-                <span className="shrink-0 text-xs font-medium text-primary">{formatCurrency(product.sellPrice)}</span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(product.sellPrice)}</span>
               </button>
             ))
           )}

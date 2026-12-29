@@ -33,9 +33,9 @@ import { PERIOD_PRESET_OPTIONS, formatPeriodLabel, getPeriodRange, type PeriodPr
 
 const CARD_CLASS = "rounded-xl shadow-none";
 const CARD_HEADER_CLASS = "flex-row flex-wrap items-center justify-between gap-3 space-y-0 p-5 pb-4";
-const CARD_TITLE_CLASS = "text-[15px] font-medium leading-5";
-const LABEL_CLASS = "text-[13px] leading-5 text-muted-foreground";
-const FIGURE_CLASS = "text-2xl font-medium leading-8 tabular-nums 2xl:text-[28px]";
+const CARD_TITLE_CLASS = "text-base font-medium leading-5";
+const LABEL_CLASS = "text-sm leading-5 text-muted-foreground";
+const FIGURE_CLASS = "text-2xl font-medium leading-8 tabular-nums 2xl:text-3xl";
 const EMPTY_CLASS = "flex h-32 items-center justify-center text-sm text-muted-foreground";
 // Bảng nhân viên bán hàng chỉ tính từ ngày bắt đầu ghi "Người bán" này.
 const SELLER_SINCE = "2026-10-01";
@@ -152,7 +152,7 @@ function PeriodSelect({
       </DialogContent>
     </Dialog>
     <Select value={period.preset} onValueChange={(v) => choose(v as PeriodPreset)}>
-      <SelectTrigger className="h-8 w-auto shrink-0 gap-2 whitespace-nowrap rounded-lg text-[13px] text-muted-foreground shadow-none">
+      <SelectTrigger className="h-8 w-auto shrink-0 gap-2 whitespace-nowrap rounded-lg text-sm text-muted-foreground shadow-none">
         <SelectValue>{period.label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -365,7 +365,7 @@ export function DashboardPage() {
                 <span className="text-lg font-medium">{formatFull(owedTotal)} ₫</span>
                 <span className="text-sm text-muted-foreground"> · {owedList.length} hóa đơn chưa thu đủ</span>
               </p>
-              <div className="ml-auto flex flex-wrap items-center gap-4 text-[13px]">
+              <div className="ml-auto flex flex-wrap items-center gap-4 text-sm">
                 {owedMid > 0 && (
                   <span className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-amber-500" />
@@ -394,7 +394,7 @@ export function DashboardPage() {
               <Tabs value={chartMode} onValueChange={(v) => setChartMode(v as ChartMode)}>
                 <TabsList>
                   {CHART_TABS.map((tab) => (
-                    <TabsTrigger key={tab.value} value={tab.value} className="text-[13px] transition-colors">
+                    <TabsTrigger key={tab.value} value={tab.value} className="text-sm transition-colors">
                       {tab.label}
                     </TabsTrigger>
                   ))}
@@ -511,7 +511,7 @@ export function DashboardPage() {
                 <p className={EMPTY_CLASS}>Chưa có dữ liệu</p>
               )}
               {!!sellerPerformance?.unassignedRevenue && (
-                <p className="mt-2 flex justify-between gap-3 border-t pt-3 text-[13px] text-muted-foreground">
+                <p className="mt-2 flex justify-between gap-3 border-t pt-3 text-sm text-muted-foreground">
                   <span>Chưa chọn người bán</span>
                   <span className="tabular-nums">{formatCompact(sellerPerformance.unassignedRevenue)}</span>
                 </p>
@@ -526,7 +526,7 @@ export function DashboardPage() {
               <CardTitle className={cn(CARD_TITLE_CLASS, "shrink-0 whitespace-nowrap")}>Top 10 hàng bán chạy</CardTitle>
               <div className="flex flex-wrap items-center gap-2">
                 <Select value={productMetric} onValueChange={(v) => setProductMetric(v as "revenue" | "quantity")}>
-                  <SelectTrigger className="h-8 w-[188px] shrink-0 whitespace-nowrap rounded-lg text-[13px] text-muted-foreground shadow-none">
+                  <SelectTrigger className="h-8 w-[188px] shrink-0 whitespace-nowrap rounded-lg text-sm text-muted-foreground shadow-none">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

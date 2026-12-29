@@ -116,10 +116,14 @@ export function InvoiceDetailPanel({
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-lg font-semibold">
-                {customer ? `${customer.code} - ${customer.name}` : "Khách lẻ"}
-              </span>
-              <span className="text-muted-foreground">{invoice.code}</span>
+              {!isMobile && (
+                <>
+                  <span className="text-lg font-semibold">
+                    {customer ? `${customer.code} - ${customer.name}` : "Khách lẻ"}
+                  </span>
+                  <span className="text-muted-foreground">{invoice.code}</span>
+                </>
+              )}
               <span
                 className={cn(
                   "rounded-full px-2.5 py-0.5 text-xs font-medium",
@@ -140,10 +144,10 @@ export function InvoiceDetailPanel({
           </div>
 
           <div className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3">
-            <MetaField label="Người tạo" value={invoice.createdByName} />
-            <MetaField label="Ngày bán" value={formatDateTime(invoice.completedAt ?? invoice.createdAt)} />
+            {!isMobile && <MetaField label="Người tạo" value={invoice.createdByName} />}
+            {!isMobile && <MetaField label="Ngày bán" value={formatDateTime(invoice.completedAt ?? invoice.createdAt)} />}
             <MetaField label="Kênh bán" value={SALE_MODE_LABELS[invoice.saleMode] ?? invoice.saleMode} />
-            <MetaField label="Cơ sở" value={branchName ?? "—"} />
+            {!isMobile && <MetaField label="Cơ sở" value={branchName ?? "—"} />}
             {invoice.fitterName && <MetaField label="NV đo mắt" value={invoice.fitterName} />}
           </div>
 

@@ -17,12 +17,12 @@ export function CustomerDue({ customer, onOpenDetail }: { customer: CustomerSumm
   const owed = owing.reduce((sum, inv) => sum + amountStillOwed(inv), 0);
   const last = completed[0]; // newest first
   const only = owing.length === 1 ? owing[0]! : null;
-  const lineClass = "mt-1 flex items-center gap-1 text-left text-[13px] font-medium text-amber-800 touch:py-1";
+  const lineClass = "mt-1 flex items-center gap-1 text-left text-sm font-medium text-amber-800 touch:py-1";
 
   return (
     <>
       {customer.debtBalance > 0 && (
-        <p className="mt-1 text-[13px] font-medium text-destructive">Nợ {formatCurrency(customer.debtBalance)}</p>
+        <p className="mt-1 text-sm font-medium text-destructive">Nợ {formatCurrency(customer.debtBalance)}</p>
       )}
       {only && (
         <Link

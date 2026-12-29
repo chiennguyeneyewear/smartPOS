@@ -41,9 +41,9 @@ export function BusyHoursCard({ branchId }: { branchId?: string }) {
       : "Chưa có đơn trong bốn tuần này";
 
   return (
-    <Card className="rounded-xl p-5 max-md:p-4">
+    <Card className="rounded-lg p-4 shadow-none">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[15px] font-medium leading-5">Giờ đông khách</h2>
+        <h2 className="text-sm font-semibold leading-5">Giờ đông khách</h2>
         <span className="shrink-0 text-xs text-muted-foreground">
           {data ? `${total} đơn trong ${WEEKS} tuần` : isError ? "Chưa tải được" : "Đang tải…"}
         </span>
@@ -67,7 +67,7 @@ export function BusyHoursCard({ branchId }: { branchId?: string }) {
             ))}
           </div>
         ))}
-        <div className="heat text-[11px] tabular-nums text-muted-foreground" aria-hidden="true">
+        <div className="heat text-xs tabular-nums text-muted-foreground" aria-hidden="true">
           <span />
           {HOURS.map((h, i) => (
             <span key={h} className={cn("text-center", i % 2 === 1 && "invisible sm:visible")}>

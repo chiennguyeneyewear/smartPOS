@@ -86,8 +86,13 @@
     overscroll-behavior: none;
   }
 
-  table {
+  /* chữ số thẳng cột ở các ô số (canh phải); tên hàng, tên khách để nguyên cho khỏi giãn */
+  table .text-right {
     font-variant-numeric: tabular-nums;
+  }
+
+  th {
+    font-weight: 500;
   }
 
   /* one tap instead of waiting to see whether it is a double tap */

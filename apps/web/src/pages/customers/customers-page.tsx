@@ -9,7 +9,6 @@ import { CustomerDetailTabs } from "@/components/shared/customer-detail-tabs";
 import { CustomerImportDialog } from "./customer-import-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-is-mobile";
@@ -38,11 +37,12 @@ function SortHeader({
     <button
       type="button"
       onClick={() => onSort(field)}
-      className="inline-flex items-center gap-1.5 font-semibold hover:text-foreground"
+      className="group inline-flex items-center gap-1.5 font-medium hover:text-foreground"
       title="Bấm để sắp xếp"
     >
       {label}
-      <Icon className={active ? "h-3.5 w-3.5 text-primary" : "h-3.5 w-3.5 opacity-50"} />
+      {/* mũi tên chỉ hiện ở cột đang sắp, cột khác hiện khi rê chuột */}
+      <Icon className={active ? "h-3.5 w-3.5 text-primary" : "h-3.5 w-3.5 opacity-0 group-hover:opacity-60"} />
     </button>
   );
 }
@@ -61,7 +61,7 @@ function CustomerCard({ customer }: { customer: CustomerSummary }) {
   return (
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-medium leading-snug">{customer.name}</p>
+        <p className="text-base font-medium leading-snug">{customer.name}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {[customer.phone, customer.code, customer.groupName].filter(Boolean).join(" · ")}
         </p>
@@ -153,27 +153,38 @@ export function CustomersPage() {
   const head = (label: string, field: string) => (
     <SortHeader label={label} field={field} sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
   );
+  const customers = data?.data ?? [];
+  // cột nào không ai có dữ liệu thì không chiếm chỗ
+  const hasAddress = customers.some((c) => !!c.address);
+  const hasGroup = customers.some((c) => !!c.groupName);
   const columns: ColumnDef<CustomerSummary, any>[] = [
-    { accessorKey: "code", header: () => head("Mã khách hàng", "code") },
+    {
+      accessorKey: "code",
+      header: () => head("Mã khách hàng", "code"),
+      cell: ({ row }) => <span className="text-muted-foreground">{row.original.code}</span>,
+    },
     {
       accessorKey: "name",
       header: () => head("Tên khách hàng", "name"),
       cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
     },
     { accessorKey: "phone", header: () => head("Điện thoại", "phone") },
-    { accessorKey: "address", header: () => head("Địa chỉ", "address") },
-    { accessorKey: "groupName", header: () => head("Nhóm", "groupName") },
+    ...(hasAddress ? [{ accessorKey: "address", header: () => head("Địa chỉ", "address") }] : []),
+    ...(hasGroup ? [{ accessorKey: "groupName", header: () => head("Nhóm", "groupName") }] : []),
     {
       accessorKey: "debtBalance",
-      header: () => head("Công nợ", "debtBalance"),
+      header: () => <div className="text-right">{head("Công nợ", "debtBalance")}</div>,
       cell: ({ getValue }) => {
         const value = getValue() as number;
-        return value > 0 ? <Badge variant="destructive">{formatCurrency(value)}</Badge> : formatCurrency(value);
+        return (
+          <p className={cn("text-right tabular-nums", value > 0 ? "font-semibold text-destructive" : "text-muted-foreground")}>
+            {value > 0 ? formatCurrency(value) : "—"}
+          </p>
+        );
       },
     },
   ];
 
-  const customers = data?.data ?? [];
   const total = data?.meta?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const allChecked = customers.length > 0 && customers.every((c) => checkedIds.has(c.id));
@@ -182,7 +193,6 @@ export function CustomersPage() {
     <div className="space-y-4">
       <PageHeader
         title="Khách hàng"
-        description="Quản lý danh sách khách hàng &amp; công nợ"
         actions={
           isMobile ? undefined : <div className="flex items-center gap-2">
             {checkedIds.size > 0 && (

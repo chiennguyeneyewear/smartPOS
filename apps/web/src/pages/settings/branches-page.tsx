@@ -74,7 +74,8 @@ export function BranchesPage() {
     {
       accessorKey: "isActive",
       header: "Trạng thái",
-      cell: ({ getValue }) => (getValue() ? <Badge variant="success">Hoạt động</Badge> : <Badge variant="secondary">Ngừng hoạt động</Badge>),
+      cell: ({ getValue }) =>
+        getValue() ? <span className="text-muted-foreground">Hoạt động</span> : <Badge variant="destructive">Ngừng hoạt động</Badge>,
     },
     {
       id: "actions",
@@ -93,7 +94,6 @@ export function BranchesPage() {
     <div>
       <PageHeader
         title="Cơ sở"
-        description="Thông tin cơ sở hiển thị trên hóa đơn in"
         actions={
           <Button onClick={openCreateDialog} className="gap-1.5">
             <Plus className="h-4 w-4" /> Thêm cơ sở
@@ -109,10 +109,11 @@ export function BranchesPage() {
         renderCard={(b) => (
           <div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[15px] font-medium">
-                {b.name} <span className="text-xs font-normal text-muted-foreground">{b.code}</span>
+              <p className="text-base font-medium">
+                {b.name}{" "}
+                {b.code !== b.name && <span className="text-xs font-normal text-muted-foreground">{b.code}</span>}
               </p>
-              {b.isActive ? <Badge variant="success">Hoạt động</Badge> : <Badge variant="secondary">Ngừng hoạt động</Badge>}
+              {!b.isActive && <Badge variant="destructive">Ngừng hoạt động</Badge>}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{b.address || "Chưa có địa chỉ"}</p>
             <p className="text-sm text-muted-foreground">{b.phone || "Chưa có số điện thoại"}</p>

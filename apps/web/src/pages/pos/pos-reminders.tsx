@@ -55,24 +55,28 @@ export function PosReminders({ compact }: { compact?: boolean }) {
   if (reminders.length === 0) return null;
 
   return (
-    <div className={cn("shrink-0", compact ? "scrollbar-none flex gap-2 overflow-x-auto border-b bg-card px-3 py-2" : "divide-y divide-amber-200 border-t")}>
+    <div
+      className={cn(
+        "shrink-0",
+        compact
+          ? "scrollbar-none flex gap-2 overflow-x-auto border-b bg-card px-3 py-2"
+          : "flex flex-wrap items-center gap-x-5 border-t bg-amber-50 px-4 text-amber-900",
+      )}
+    >
       {reminders.map((r) => (
         <button
           key={r.key}
           type="button"
           onClick={() => navigate(r.to)}
           className={cn(
-            "flex items-center gap-2 bg-amber-50 text-amber-900",
+            "flex items-center gap-1 text-left text-sm",
             compact
-              ? "h-9 shrink-0 rounded-full pl-3.5 pr-2 text-[13px] font-medium"
-              : "w-full justify-between px-4 py-2.5 text-left text-sm hover:bg-amber-100",
+              ? "h-9 shrink-0 rounded-full bg-amber-50 pl-3.5 pr-2 font-medium text-amber-900"
+              : "py-2 underline-offset-4 hover:underline touch:py-3",
           )}
         >
           {compact ? r.short : r.long}
-          <span className="flex shrink-0 items-center gap-1 font-medium">
-            {!compact && "Xem"}
-            <ChevronRight className="h-4 w-4" />
-          </span>
+          <ChevronRight className="h-4 w-4 shrink-0" />
         </button>
       ))}
     </div>

@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Minus, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { usePosStore, getLineTotal, getLineUnitDiscount, type CartLine, type PosTab } from "@/stores/pos-store";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { LineDiscountPopover } from "./line-discount-popover";
 import { StaffSelect, InlineStaffSelect } from "./staff-select";
-import { ProductArt } from "@/components/shared/product-art";
 
 interface CartPanelProps {
   tab: PosTab;
@@ -43,17 +42,27 @@ function FillSellers({ tab, line }: { tab: PosTab; line: CartLine }) {
     <button
       type="button"
       onClick={() => empty.forEach((l) => setLineSeller(tab.id, l.lineId, line.sellerId))}
-      className="shrink-0 rounded-md px-1.5 py-1 text-xs font-medium text-primary hover:bg-primary/5 touch:py-2 touch:text-[13px]"
+      className="shrink-0 rounded-md px-1.5 py-1 text-xs font-medium text-primary hover:bg-primary/5 touch:py-2 touch:text-sm"
     >
       Chọn cho {empty.length} món còn lại
     </button>
   );
 }
 
-function FitterBlock({ tab }: { tab: PosTab }) {
+function FitterBlock({ tab, inline }: { tab: PosTab; inline?: boolean }) {
   const setFitter = usePosStore((s) => s.setFitter);
-  return <StaffSelect label="Người đo mắt *" value={tab.fitterId} onChange={(staffId) => setFitter(tab.id, staffId)} />;
+  return (
+    <StaffSelect
+      label="Người đo mắt *"
+      inline={inline}
+      value={tab.fitterId}
+      onChange={(staffId) => setFitter(tab.id, staffId)}
+    />
+  );
 }
+
+const iconButton =
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground touch:h-10 touch:w-10";
 
 // Computer and tablet: compact rows next to the product grid.
 export function CartPanel({ tab }: CartPanelProps) {
@@ -62,10 +71,9 @@ export function CartPanel({ tab }: CartPanelProps) {
 
   if (tab.items.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-        <ProductArt name="Gọng kính" className="focus-in h-24 w-36 rounded-2xl p-3" />
-        <p className="text-sm font-medium">Chưa có sản phẩm nào</p>
-        <p className="text-[13px] text-muted-foreground">Chọn sản phẩm bên phải hoặc gõ mã hàng rồi bấm Enter</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center">
+        <p className="text-base font-medium">Chưa có sản phẩm nào</p>
+        <p className="text-sm text-muted-foreground">Chọn sản phẩm bên phải hoặc gõ mã hàng rồi bấm Enter</p>
       </div>
     );
   }
@@ -76,48 +84,36 @@ export function CartPanel({ tab }: CartPanelProps) {
         {numberedLines(tab).map(({ line, number }) => {
           const hasDiscount = getLineUnitDiscount(line) > 0;
           return (
-            <div key={line.lineId} className="cart-line border-b px-3 py-2.5 last:border-0">
+            <div key={line.lineId} className="border-b px-3 py-2 last:border-0">
               <div className="flex items-center gap-2">
-                <span className="w-4 shrink-0 text-center text-sm text-muted-foreground">{number}</span>
+                <span className="w-5 shrink-0 text-center text-sm text-muted-foreground">{number}</span>
                 <button
                   type="button"
                   onClick={() => actions.remove(line)}
                   title="Bỏ sản phẩm"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive touch:h-10 touch:w-10"
+                  aria-label="Bỏ sản phẩm"
+                  className={cn(iconButton, "hover:bg-destructive/10 hover:text-destructive")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
-                <ProductArt name={line.name} className="h-8 w-10 shrink-0 rounded-md p-0.5" />
-                <span className="shrink-0 text-xs text-muted-foreground">{line.sku}</span>
-                <p className="min-w-0 flex-1 text-sm font-medium leading-snug">{line.name}</p>
-                <button
-                  type="button"
-                  onClick={() => actions.duplicate(line)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground touch:h-10 touch:w-10"
-                  title="Thêm dòng cùng sản phẩm"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOpenDiscountLineId(line.lineId)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground touch:h-10 touch:w-10"
-                  title="Giá và chiết khấu"
-                >
-                  <MoreVertical className="h-4 w-4" />
-                </button>
+                <p className="min-w-0 flex-1 text-sm font-medium leading-snug">
+                  {line.name}
+                  <span className="ml-2 whitespace-nowrap text-xs font-normal text-muted-foreground">{line.sku}</span>
+                </p>
+                <span className="shrink-0 text-base font-semibold tabular-nums">{formatCurrency(getLineTotal(line))}</span>
               </div>
-              <div className="mt-1 flex items-center gap-3 pl-6">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-7">
                 <QuantityStepper line={line} onChange={(q) => actions.setQuantity(line, q)} />
-                <div className="relative flex-1 text-right">
+                <div className="relative">
                   <button
                     type="button"
+                    title="Giá và chiết khấu"
                     onClick={() => setOpenDiscountLineId(line.lineId)}
-                    className="text-sm tabular-nums hover:text-primary hover:underline"
+                    className="rounded-md px-1 py-1 text-sm tabular-nums text-muted-foreground hover:bg-accent hover:text-foreground touch:py-2.5"
                   >
-                    {formatCurrency(line.unitPrice)}
+                    × {formatCurrency(line.unitPrice)}
+                    {hasDiscount && <span className="ml-1.5 text-destructive">-{discountText(line)}</span>}
                   </button>
-                  {hasDiscount && <p className="text-xs text-destructive">-{discountText(line)}</p>}
                   <LineDiscountPopover
                     tabId={tab.id}
                     line={line}
@@ -125,24 +121,27 @@ export function CartPanel({ tab }: CartPanelProps) {
                     onOpenChange={(open) => setOpenDiscountLineId(open ? line.lineId : null)}
                   />
                 </div>
-                <span className="w-28 shrink-0 text-right text-sm font-semibold tabular-nums">
-                  {formatCurrency(getLineTotal(line))}
-                </span>
-              </div>
-              <div className="mt-1.5 flex items-center gap-1.5 pl-6">
-                <span className="shrink-0 text-xs text-muted-foreground">Người bán</span>
-                <InlineStaffSelect value={line.sellerId} onChange={(staffId) => actions.setSeller(line, staffId)} />
+                <label className="flex items-center gap-1.5">
+                  <span className="shrink-0 text-xs text-muted-foreground">Người bán</span>
+                  <InlineStaffSelect value={line.sellerId} onChange={(staffId) => actions.setSeller(line, staffId)} />
+                </label>
                 <FillSellers tab={tab} line={line} />
+                <div className="ml-auto flex items-center">
+                  <button type="button" onClick={() => actions.duplicate(line)} className={iconButton} title="Thêm dòng cùng sản phẩm">
+                    <Plus className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => setOpenDiscountLineId(line.lineId)} className={iconButton} title="Giá và chiết khấu">
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className="shrink-0 border-t px-4 py-2.5">
-        <div className="flex max-w-xs items-end gap-3">
-          <FitterBlock tab={tab} />
-        </div>
+      <div className="shrink-0 border-t px-4 py-2">
+        <FitterBlock tab={tab} inline />
       </div>
     </>
   );
@@ -180,8 +179,7 @@ export function MobileCart({ tab, onBrowse }: CartPanelProps & { onBrowse: () =>
   if (tab.items.length === 0) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <ProductArt name="Gọng kính" className="focus-in h-24 w-36 rounded-2xl p-3" />
-        <p className="text-sm text-muted-foreground">Giỏ hàng đang trống</p>
+        <p className="text-base text-muted-foreground">Giỏ hàng đang trống</p>
         <Button onClick={onBrowse}>Chọn sản phẩm</Button>
       </div>
     );
@@ -192,47 +190,31 @@ export function MobileCart({ tab, onBrowse }: CartPanelProps & { onBrowse: () =>
       {numberedLines(tab).map(({ line }) => {
         const hasDiscount = getLineUnitDiscount(line) > 0;
         return (
-          <div key={line.lineId} className="cart-line rounded-xl border bg-card p-3">
-            <div className="flex items-start gap-2">
-              <ProductArt name={line.name} className="h-11 w-11 shrink-0 rounded-lg p-0.5" />
+          <div key={line.lineId} className="rounded-xl border bg-card p-3">
+            <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-medium leading-snug">{line.name}</p>
+                <p className="text-base font-medium leading-snug">{line.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{line.sku}</p>
               </div>
+              <span className="shrink-0 text-base font-semibold tabular-nums">{formatCurrency(getLineTotal(line))}</span>
+            </div>
+
+            <div className="relative mt-2 flex items-center gap-2">
+              <QuantityStepper line={line} onChange={(q) => actions.setQuantity(line, q)} />
+              <button
+                type="button"
+                onClick={() => setOpenDiscountLineId(line.lineId)}
+                className="flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm tabular-nums active:bg-accent"
+              >
+                {hasDiscount ? <span className="text-destructive">-{discountText(line)}</span> : "Sửa giá"}
+              </button>
               <button
                 type="button"
                 aria-label="Bỏ sản phẩm"
                 onClick={() => actions.remove(line)}
-                className="-mr-1.5 -mt-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground active:bg-destructive/10 active:text-destructive"
+                className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground active:bg-destructive/10 active:text-destructive"
               >
                 <Trash2 className="h-[18px] w-[18px]" />
-              </button>
-            </div>
-
-            <div className="mt-2 flex items-center justify-between gap-3">
-              <QuantityStepper line={line} onChange={(q) => actions.setQuantity(line, q)} />
-              <span className="text-base font-semibold tabular-nums">{formatCurrency(getLineTotal(line))}</span>
-            </div>
-
-            <div className="relative mt-2 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setOpenDiscountLineId(line.lineId)}
-                className="flex h-10 items-center gap-1.5 rounded-lg border px-3 text-[13px] tabular-nums active:bg-accent"
-              >
-                {formatCurrency(line.unitPrice)}
-                {hasDiscount ? (
-                  <span className="text-destructive">-{discountText(line)}</span>
-                ) : (
-                  <span className="text-muted-foreground">Sửa giá</span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => actions.duplicate(line)}
-                className="flex h-10 items-center gap-1 rounded-lg px-2 text-[13px] text-muted-foreground active:bg-accent"
-              >
-                <Plus className="h-4 w-4" /> Thêm dòng
               </button>
               <LineDiscountPopover
                 tabId={tab.id}
@@ -242,9 +224,20 @@ export function MobileCart({ tab, onBrowse }: CartPanelProps & { onBrowse: () =>
               />
             </div>
 
-            <div className="mt-2 flex items-center gap-2 border-t pt-2">
-              <span className="w-20 shrink-0 text-[13px] text-muted-foreground">Người bán</span>
-              <InlineStaffSelect value={line.sellerId} onChange={(staffId) => actions.setSeller(line, staffId)} />
+            <div className="mt-2 flex items-center gap-2">
+              <span className="shrink-0 text-sm text-muted-foreground">Người bán</span>
+              <div className="min-w-0 flex-1">
+                <InlineStaffSelect value={line.sellerId} onChange={(staffId) => actions.setSeller(line, staffId)} />
+              </div>
+              <button
+                type="button"
+                onClick={() => actions.duplicate(line)}
+                title="Thêm dòng cùng sản phẩm"
+                aria-label="Thêm dòng cùng sản phẩm"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground active:bg-accent"
+              >
+                <Plus className="h-[18px] w-[18px]" />
+              </button>
             </div>
             <FillSellers tab={tab} line={line} />
           </div>

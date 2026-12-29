@@ -1,26 +1,37 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+
+// Hai chỗ trống trên thanh trên cùng (chỉ màn hình rộng): tên trang bên trái, nút của trang bên phải.
+export const PAGE_TITLE_SLOT_ID = "page-title-slot";
+export const PAGE_ACTIONS_SLOT_ID = "page-actions-slot";
 
 interface PageHeaderProps {
   title: string;
-  description?: string;
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
-  // On phones the top bar already names the page, so only the buttons are left here.
+// Máy tính: tên trang và nút nằm ngay trên thanh trên, khỏi tốn thêm một hàng và nút chính luôn ở một chỗ.
+// Điện thoại: thanh trên đã ghi tên trang, ở đây chỉ còn hàng nút.
+export function PageHeader({ title, actions }: PageHeaderProps) {
   const isMobile = useIsMobile();
-  if (isMobile && !actions) return null;
+  const [slots, setSlots] = useState<{ title: HTMLElement; actions: HTMLElement } | null>(null);
+
+  useLayoutEffect(() => {
+    const titleSlot = document.getElementById(PAGE_TITLE_SLOT_ID);
+    const actionsSlot = document.getElementById(PAGE_ACTIONS_SLOT_ID);
+    setSlots(titleSlot && actionsSlot ? { title: titleSlot, actions: actionsSlot } : null);
+  }, [isMobile]);
+
+  if (isMobile) {
+    return actions ? <div className="mb-3 flex w-full flex-wrap items-center justify-end gap-2">{actions}</div> : null;
+  }
+  if (!slots) return null;
 
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-3 md:mb-4">
-      {!isMobile && (
-        <div>
-          <h1 className="text-xl font-semibold leading-7">{title}</h1>
-          {description && <p className="text-[13px] leading-5 text-muted-foreground">{description}</p>}
-        </div>
-      )}
-      {actions && <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-end">{actions}</div>}
-    </div>
+    <>
+      {createPortal(<h1 className="truncate text-lg font-semibold">{title}</h1>, slots.title)}
+      {actions && createPortal(actions, slots.actions)}
+    </>
   );
 }

@@ -12,7 +12,7 @@ const BAR_SIZE = 4;
 
 const itemClass = (active: boolean) =>
   cn(
-    "flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium leading-none",
+    "flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium leading-none",
     active ? "text-primary" : "text-muted-foreground",
   );
 
@@ -62,7 +62,7 @@ export function BottomNav() {
                   to={to}
                   className={({ isActive }) =>
                     cn(
-                      "flex h-20 flex-col items-center justify-center gap-2 rounded-xl border text-[13px] font-medium",
+                      "flex h-20 flex-col items-center justify-center gap-2 rounded-xl border text-sm font-medium",
                       isActive ? "border-primary bg-primary/10 text-primary" : "text-foreground active:bg-accent",
                     )
                   }

@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBranches } from "@/features/branches/hooks";
@@ -26,7 +25,11 @@ const TYPE_LABELS: Record<StockMovementType, string> = {
 };
 
 const columns: ColumnDef<StockMovementSummary, any>[] = [
-  { accessorKey: "type", header: "Loại phiếu", cell: ({ getValue }) => <Badge variant="secondary">{TYPE_LABELS[getValue() as StockMovementType]}</Badge> },
+  {
+    accessorKey: "type",
+    header: "Loại phiếu",
+    cell: ({ getValue }) => <span className="font-medium">{TYPE_LABELS[getValue() as StockMovementType]}</span>,
+  },
   { accessorKey: "note", header: "Ghi chú" },
   { accessorKey: "createdAt", header: "Thời gian", cell: ({ getValue }) => formatDateTime(getValue() as string) },
 ];
@@ -91,14 +94,27 @@ export function MovementsPage() {
     <div>
       <PageHeader
         title="Phiếu kho"
-        description="Nhập / xuất / chuyển / kiểm kho"
         actions={
           <Button onClick={() => setOpen(true)} className="gap-1.5">
             <Plus className="h-4 w-4" /> Tạo phiếu kho
           </Button>
         }
       />
-      <DataTable columns={columns} data={movements ?? []} isLoading={isLoading} emptyMessage="Chưa có phiếu kho" />
+      <DataTable
+        columns={columns}
+        data={movements ?? []}
+        isLoading={isLoading}
+        emptyMessage="Chưa có phiếu kho"
+        renderCard={(m) => (
+          <div>
+            <p className="flex justify-between gap-3">
+              <span className="font-medium">{TYPE_LABELS[m.type]}</span>
+              <span className="text-xs text-muted-foreground">{formatDateTime(m.createdAt)}</span>
+            </p>
+            {m.note && <p className="mt-0.5 text-sm text-muted-foreground">{m.note}</p>}
+          </div>
+        )}
+      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">

@@ -1,12 +1,9 @@
 import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/shared/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatCurrency } from "@/lib/utils";
-import { PERIOD_PRESET_OPTIONS, getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
+import { getPeriodRange, type PeriodPreset } from "@/lib/period-presets";
 import { useReportBranchId } from "@/hooks/use-report-branch-id";
 import { useDashboardSummary, useRevenueReport } from "@/features/reports/hooks";
+import { PeriodSelect, RevenueChart, StatStrip, count, money } from "./report-parts";
 
 export function OrdersReportPage() {
   const reportBranchId = useReportBranchId();
@@ -20,70 +17,26 @@ export function OrdersReportPage() {
 
   const { data: summary } = useDashboardSummary(rangeParams);
   const { data: revenue } = useRevenueReport({ ...rangeParams, groupBy: "day" });
+  const change = summary?.changeVsPreviousPct ?? 0;
+  const cancelled = summary?.cancelledCount ?? 0;
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Báo cáo đặt hàng" description="Số lượng và doanh thu hóa đơn theo thời gian" />
-
-      <Select value={preset} onValueChange={(v) => setPreset(v as PeriodPreset)}>
-        <SelectTrigger className="max-w-xs">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {PERIOD_PRESET_OPTIONS.filter((o) => o.value !== "custom").map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardDescription>Doanh thu</CardDescription>
-            <CardTitle className="text-xl">{formatCurrency(summary?.revenue ?? 0)}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Hóa đơn hoàn thành</CardDescription>
-            <CardTitle className="text-xl">{summary?.invoiceCount ?? 0}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Hóa đơn đã hủy</CardDescription>
-            <CardTitle className="text-xl text-destructive">{summary?.cancelledCount ?? 0}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>So với kỳ trước</CardDescription>
-            <CardTitle className={(summary?.changeVsPreviousPct ?? 0) >= 0 ? "text-xl text-success" : "text-xl text-destructive"}>
-              {(summary?.changeVsPreviousPct ?? 0) >= 0 ? "+" : ""}
-              {(summary?.changeVsPreviousPct ?? 0).toFixed(1)}%
-            </CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Doanh thu theo ngày</CardTitle>
-        </CardHeader>
-        <CardContent className="h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={revenue ?? []}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-              <XAxis dataKey="period" fontSize={12} />
-              <YAxis fontSize={12} tickFormatter={(v) => `${v / 1000}k`} />
-              <Tooltip formatter={(value: number) => [formatCurrency(value), "Doanh thu"]} />
-              <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+    <div className="space-y-3">
+      <PageHeader title="Báo cáo đặt hàng" />
+      <PeriodSelect value={preset} onChange={setPreset} />
+      <StatStrip
+        items={[
+          { label: "Doanh thu", value: money(summary?.revenue) },
+          { label: "Hóa đơn hoàn thành", value: count(summary?.invoiceCount) },
+          { label: "Hóa đơn đã hủy", value: count(summary?.cancelledCount), tone: cancelled > 0 ? "danger" : undefined },
+          {
+            label: "So với kỳ trước",
+            value: summary ? `${change > 0 ? "+" : ""}${change.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%` : "…",
+            tone: change > 0 ? "success" : change < 0 ? "danger" : undefined,
+          },
+        ]}
+      />
+      <RevenueChart data={revenue} />
     </div>
   );
 }

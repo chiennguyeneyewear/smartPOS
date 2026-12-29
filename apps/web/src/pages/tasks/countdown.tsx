@@ -59,19 +59,19 @@ export function Countdown({
     return late > 0 ? (
       <span className="font-medium text-destructive">Xong trễ {formatDuration(late)}</span>
     ) : (
-      <span className="font-medium text-success">Xong đúng hạn</span>
+      <span className="text-muted-foreground">Xong đúng hạn</span>
     );
   }
 
   const remaining = due - now;
   if (remaining <= 0) {
-    return <span className="font-semibold text-destructive">Quá hạn {formatDuration(-remaining)}</span>;
+    return <span className="font-medium text-destructive">Quá hạn {formatDuration(-remaining)}</span>;
   }
   return (
     <span
       className={cn(
-        "font-semibold tabular-nums",
-        remaining < 3_600_000 ? "text-destructive" : remaining < 86_400_000 ? "text-amber-600" : "text-success",
+        "tabular-nums",
+        remaining < 3_600_000 ? "font-medium text-destructive" : remaining < 86_400_000 ? "font-medium text-amber-600" : "",
       )}
     >
       Còn {formatDuration(remaining)}

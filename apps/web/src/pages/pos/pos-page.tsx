@@ -27,7 +27,6 @@ import { CustomerFormDialog } from "@/components/shared/customer-form-dialog";
 import { PrintSettingsPopover } from "./print-settings-popover";
 import { QuickSearchButton } from "@/components/shared/quick-search";
 import { ReceiptSummary } from "./receipt-summary";
-import { FocusValue } from "@/components/shared/focus-value";
 import { BranchMark } from "@/components/shared/branch-mark";
 
 export function PosPage() {
@@ -210,7 +209,7 @@ export function PosPage() {
       <button type="button" title="Thiết lập in" onClick={() => setPrintSettingsOpen((v) => !v)} className={cn(headerButton, "relative")}>
         <Printer className="h-5 w-5" />
         {autoPrint && (
-          <span className="absolute right-0 top-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-destructive text-[9px] font-semibold text-destructive-foreground">
+          <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-xs font-semibold leading-none text-destructive-foreground">
             A
           </span>
         )}
@@ -235,16 +234,16 @@ export function PosPage() {
     <div>
       {isMobile && (
         <div className="flex justify-center">
-          <BranchMark branchId={activeBranchId} prefix="Đơn tính cho " className="mb-1.5 text-[13px] text-muted-foreground" />
+          <BranchMark branchId={activeBranchId} prefix="Đơn tính cho " className="mb-1.5 text-sm text-muted-foreground" />
         </div>
       )}
       {tab.items.length > 0 && missing.length > 0 && (
-        <p className="mb-1.5 text-center text-[13px] text-amber-700">Còn thiếu: {missing.join(", ")}</p>
+        <p className="mb-1.5 text-center text-sm text-amber-700">Còn thiếu: {missing.join(", ")}</p>
       )}
       <Button size="lg" className="w-full text-base font-semibold" disabled={tab.items.length === 0 || issuing} onClick={handleOpenCheckout}>
         {issuing ? "Đang ra hóa đơn..." : "Ra hóa đơn"}
         {!isMobile && !issuing && (
-          <kbd className="ml-2 rounded border border-primary-foreground/40 px-1.5 font-sans text-[11px] font-medium touch:hidden">F8</kbd>
+          <span className="ml-2 text-xs font-normal opacity-70 touch:hidden">F8</span>
         )}
       </Button>
     </div>
@@ -285,7 +284,7 @@ export function PosPage() {
             <BranchMark
               branchId={activeBranchId}
               prefix="Bán cho "
-              className="h-8 shrink-0 rounded-full bg-card px-3 text-[13px] font-medium text-foreground shadow-sm"
+              className="h-8 shrink-0 rounded-full bg-card px-3 text-sm font-medium text-foreground shadow-sm"
             />
           )}
           <div className="flex shrink-0 items-center gap-1">
@@ -320,7 +319,7 @@ export function PosPage() {
                 <span className="relative">
                   <ShoppingBag className="h-5 w-5" />
                   {quantity > 0 && (
-                    <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-card px-1 text-[10px] font-semibold text-primary">
+                    <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-card px-1 text-xs font-semibold text-primary">
                       {quantity}
                     </span>
                   )}
@@ -329,9 +328,7 @@ export function PosPage() {
                   {tab.customer?.name ?? (tab.items.length > 0 ? "Xem giỏ hàng" : "Giỏ hàng trống, chọn khách")}
                 </span>
                 {tab.items.length > 0 && (
-                  <FocusValue value={total} className="text-base font-semibold tabular-nums">
-                    {formatCurrency(total)}
-                  </FocusValue>
+                  <span className="text-base font-semibold tabular-nums">{formatCurrency(total)}</span>
                 )}
                 <ChevronRight className="h-4 w-4 shrink-0" />
               </button>
@@ -343,7 +340,7 @@ export function PosPage() {
             <div className="shrink-0 border-b p-2">{customerBox}</div>
             <MobileCart key={tab.id} tab={tab} onBrowse={() => setView("products")} />
             <div className="shrink-0 border-t bg-card px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              <div className="-mx-3 -mt-2 mb-2 bg-muted/60 px-3 pb-2 pt-1.5">
+              <div className="mb-2">
                 <ReceiptSummary tab={tab} total={total} compact />
               </div>
               {checkoutButton}
@@ -355,7 +352,7 @@ export function PosPage() {
           <div className="flex min-w-0 flex-[3] flex-col lg:min-w-[420px]">
             <CartPanel key={tab.id} tab={tab} />
             <PosReminders />
-            <div className="shrink-0 bg-muted/60 px-3 pb-2 pt-1.5">
+            <div className="shrink-0 border-t px-4 py-2.5">
               <ReceiptSummary tab={tab} total={total} />
             </div>
           </div>

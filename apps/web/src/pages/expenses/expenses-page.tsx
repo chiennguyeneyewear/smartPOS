@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { expenseSchema } from "@smartpos/shared";
 import { PageHeader } from "@/components/shared/page-header";
+import { Segmented } from "@/components/shared/segmented";
 import { DatePicker } from "@/components/shared/date-picker";
 import { MoneyInput, formatMoney, parseMoney } from "@/components/shared/money-input";
 import { Button } from "@/components/ui/button";
@@ -92,28 +93,16 @@ export function ExpensesPage() {
 
   return (
     <div className="space-y-3 md:space-y-4">
-      <PageHeader title="Chi tiêu" description="Ghi tiền chi ra trong ngày. Khoản chi tự lên tờ thu chi của ngày đó" />
+      <PageHeader title="Chi tiêu" />
 
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 md:flex md:w-fit">
-        {(
-          [
-            ["expenses", "Ghi chi tiêu"],
-            ["sheet", "Tờ thu chi"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={cn(
-              "h-8 rounded-md px-4 text-sm transition-colors touch:h-10",
-              tab === key ? "bg-card font-medium shadow-sm" : "text-muted-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "expenses", label: "Ghi chi tiêu" },
+          { value: "sheet", label: "Tờ thu chi" },
+        ]}
+      />
 
       {tab === "sheet" && isMobile && (
         <p className="text-xs text-muted-foreground">Tờ thu chi giữ đúng khổ in, vuốt sang ngang để xem hết.</p>
@@ -128,8 +117,8 @@ export function ExpensesPage() {
       <div className={cn("space-y-3 md:space-y-4", tab === "sheet" && "hidden")}>
       <Card>
         <CardContent className="space-y-4 pt-4">
-          <p className="text-sm font-semibold">{editing ? `Sửa khoản chi ${editing.payer}` : "Ghi khoản chi mới"}</p>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-[180px_1fr_1.4fr_150px_130px]">
+          {editing && <p className="text-sm font-semibold">Sửa khoản chi của {editing.payer}</p>}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-[160px_1fr_1.4fr_130px_140px_auto]">
             <div className="col-span-2 space-y-1.5 lg:col-span-1">
               <Label>Số tiền</Label>
               <MoneyInput value={amount} onChange={setAmount} placeholder="0" />
@@ -184,18 +173,18 @@ export function ExpensesPage() {
               <Label>Ngày chi</Label>
               <DatePicker value={date} onChange={setDate} className="w-full" />
             </div>
+            <div className="col-span-2 flex items-end gap-2 lg:col-span-1">
+              <Button onClick={submit} disabled={busy} className="max-md:flex-1">
+                {busy ? "Đang lưu..." : editing ? "Lưu thay đổi" : "Ghi khoản chi"}
+              </Button>
+              {editing && (
+                <Button variant="outline" onClick={reset}>
+                  Bỏ qua
+                </Button>
+              )}
+            </div>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <div className="flex gap-2">
-            <Button onClick={submit} disabled={busy} className="max-md:flex-1">
-              {busy ? "Đang lưu..." : editing ? "Lưu thay đổi" : "Ghi khoản chi"}
-            </Button>
-            {editing && (
-              <Button variant="outline" onClick={reset}>
-                Bỏ qua
-              </Button>
-            )}
-          </div>
         </CardContent>
       </Card>
 
@@ -241,7 +230,7 @@ export function ExpensesPage() {
       ) : (
       <div className="overflow-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left font-semibold text-muted-foreground">
+          <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="p-3">Người chi</th>
               <th className="p-3">Nội dung chi</th>

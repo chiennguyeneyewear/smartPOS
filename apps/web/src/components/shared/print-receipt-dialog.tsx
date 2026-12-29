@@ -7,7 +7,6 @@ import { formatCurrency } from "@/lib/utils";
 import { canShareImages, shareImages } from "@/lib/share-image";
 import { toast } from "@/stores/toast-store";
 import { usePrintReceiptStore, type ReceiptData } from "@/stores/print-receipt-store";
-import { ReceiptSlip } from "./receipt-slip";
 
 interface PrintReceiptDialogProps {
   open: boolean;
@@ -41,11 +40,8 @@ export function PrintReceiptDialog({
 
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
 
-        {data && (
-          <div className="rounded-md bg-secondary px-2 pb-3 pt-2">
-            <ReceiptSlip data={data} />
-          </div>
-        )}
+        {/* nhìn lại đơn vừa bán trước khi in */}
+        {data && <ReceiptPreview data={data} />}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -58,6 +54,38 @@ export function PrintReceiptDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ReceiptPreview({ data }: { data: ReceiptData }) {
+  return (
+    <div className="rounded-lg border text-sm">
+      <p className="flex justify-between gap-3 border-b px-3 py-2 text-muted-foreground">
+        <span className="tabular-nums">{data.code}</span>
+        <span className="truncate">{data.storeName}</span>
+      </p>
+      <ul className="max-h-40 space-y-1 overflow-y-auto px-3 py-2">
+        {data.items.map((item, i) => (
+          <li key={i} className="flex justify-between gap-3">
+            <span className="min-w-0 truncate">
+              {item.quantity > 1 ? `${item.quantity} × ` : ""}
+              {item.name}
+            </span>
+            <span className="shrink-0 tabular-nums">{formatCurrency(item.lineTotal)}</span>
+          </li>
+        ))}
+      </ul>
+      {data.discountAmount > 0 && (
+        <p className="flex justify-between gap-3 border-t px-3 py-2">
+          <span>Giảm giá</span>
+          <span className="tabular-nums">−{formatCurrency(data.discountAmount)}</span>
+        </p>
+      )}
+      <p className="flex items-baseline justify-between gap-3 border-t px-3 py-2">
+        <span className="font-medium">Tổng cộng</span>
+        <span className="text-2xl font-semibold tabular-nums">{formatCurrency(data.totalAmount)}</span>
+      </p>
+    </div>
   );
 }
 
