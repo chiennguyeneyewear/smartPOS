@@ -5,7 +5,6 @@ import { useCustomerSearch } from "@/features/customers/hooks";
 import { useSearchDropdown } from "@/hooks/use-search-dropdown";
 import { Input } from "@/components/ui/input";
 import { CustomerDetailDialog } from "@/components/shared/customer-detail-dialog";
-import { CustomerDue } from "./customer-due";
 
 interface CustomerSearchBoxProps {
   customer?: CustomerSummary;
@@ -26,24 +25,16 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
   if (customer) {
     return (
       <div className="flex items-center justify-between rounded-md border bg-accent/40 px-3 py-2 text-sm">
-        <div className="min-w-0">
-          <button
-            type="button"
-            onClick={() => setDetailOpen(true)}
-            className="block text-left hover:underline"
-            title="Xem thông tin khách hàng"
-          >
-            <p className="font-medium text-primary">{customer.name}</p>
-            <p className="text-xs text-muted-foreground">{customer.phone}</p>
-          </button>
-          <CustomerDue customer={customer} onOpenDetail={() => setDetailOpen(true)} />
-        </div>
         <button
           type="button"
-          aria-label="Bỏ khách hàng"
-          onClick={() => onSelect(undefined)}
-          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground touch:h-10 touch:w-10"
+          onClick={() => setDetailOpen(true)}
+          className="text-left hover:underline"
+          title="Xem thông tin khách hàng"
         >
+          <p className="font-medium text-primary">{customer.name}</p>
+          <p className="text-xs text-muted-foreground">{customer.phone}</p>
+        </button>
+        <button onClick={() => onSelect(undefined)} className="text-muted-foreground hover:text-foreground">
           <X className="h-4 w-4" />
         </button>
         <CustomerDetailDialog
@@ -68,18 +59,13 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
             }}
             onFocus={openNow}
             onBlur={() => closeSoon()}
-            placeholder="Tìm khách theo tên, số điện thoại"
-            className="pl-8 pr-10"
+            placeholder="Tìm khách hàng (F4)"
+            className="pl-8"
           />
-          {!search && (
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground max-md:hidden touch:hidden">
-              F4
-            </span>
-          )}
         </div>
         <button
           onClick={() => onRequestQuickAdd(search)}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border text-muted-foreground hover:bg-accent touch:h-11 touch:w-11"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border text-muted-foreground hover:bg-accent"
           title="Thêm khách hàng mới"
         >
           <Plus className="h-4 w-4" />
@@ -96,7 +82,7 @@ export const CustomerSearchBox = forwardRef<HTMLInputElement, CustomerSearchBoxP
                   setSearch("");
                   closeNow();
                 }}
-                className="flex w-full flex-col items-start px-3 py-2 text-left text-sm hover:bg-accent touch:py-3"
+                className="flex w-full flex-col items-start px-3 py-2 text-left text-sm hover:bg-accent"
               >
                 <span className="font-medium">{c.name}</span>
                 <span className="text-xs text-muted-foreground">{c.phone}</span>

@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { ScanLine, Search, ImageOff, Plus } from "lucide-react";
 import { PERMISSIONS, ROLES } from "@smartpos/shared";
 import { ProductFormDialog } from "@/pages/inventory/product-form-dialog";
 import { useProducts } from "@/features/products/hooks";
@@ -41,9 +41,7 @@ export const ProductQuickSearch = forwardRef<HTMLInputElement, { className?: str
     if (!product) return;
     addItem(product);
     setSearch("");
-    // On a phone the keyboard would cover the cart bar, so put it away; a computer keeps typing.
-    if (window.matchMedia("(pointer: coarse)").matches) inputRef.current?.blur();
-    else inputRef.current?.focus();
+    inputRef.current?.focus();
   }
 
   return (
@@ -65,30 +63,19 @@ export const ProductQuickSearch = forwardRef<HTMLInputElement, { className?: str
               handleAdd(results[0]!.id);
             }
           }}
-          placeholder="Tìm hàng hóa"
-          className="h-9 bg-white pl-8 pr-10 text-foreground"
-          enterKeyHint="done"
+          placeholder="Tìm hàng hóa (F3)"
+          className="h-8 pl-8"
         />
-        {!search && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground max-md:hidden touch:hidden">
-            F3
-          </span>
-        )}
-        {search && (
-          <button
-            type="button"
-            aria-label="Xóa chữ đang tìm"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setSearch("")}
-            className="absolute right-0 top-0 flex h-full w-10 items-center justify-center text-muted-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
       </div>
+      <button
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-primary shadow-sm hover:bg-white/90"
+        title="Quét mã vạch"
+      >
+        <ScanLine className="h-4 w-4" />
+      </button>
 
       {open && hasSearch && (
-        <div className="absolute left-0 top-full z-30 mt-1 max-h-[50dvh] w-full min-w-[320px] max-w-[calc(100vw-1rem)] overflow-auto rounded-md border bg-popover shadow-lg">
+        <div className="absolute left-0 top-full z-30 mt-1 max-h-80 w-full min-w-[320px] overflow-auto rounded-md border bg-popover shadow-lg">
           {results.length === 0 ? (
             <div className="px-3 py-2">
               <p className="text-xs text-muted-foreground">Không tìm thấy sản phẩm phù hợp.</p>
@@ -109,13 +96,17 @@ export const ProductQuickSearch = forwardRef<HTMLInputElement, { className?: str
               <button
                 key={product.id}
                 onMouseDown={() => handleAdd(product.id)}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent touch:py-3"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent"
               >
-                {product.imageUrl && (
-                  <img src={product.imageUrl} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />
-                )}
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-muted">
+                  {product.imageUrl ? (
+                    <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <ImageOff className="h-4 w-4 text-muted-foreground" />
+                  )}
+                </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium leading-snug">{product.name}</p>
+                  <p className="truncate font-medium">{product.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {product.sku}
                     {typeof product.stockQuantity === "number" && (
@@ -126,7 +117,7 @@ export const ProductQuickSearch = forwardRef<HTMLInputElement, { className?: str
                     )}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(product.sellPrice)}</span>
+                <span className="shrink-0 text-xs font-medium text-primary">{formatCurrency(product.sellPrice)}</span>
               </button>
             ))
           )}
